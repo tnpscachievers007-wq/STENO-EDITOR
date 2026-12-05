@@ -42,11 +42,11 @@
   .btn:hover{background:var(--accent-strong);}
   .btn.secondary{background:var(--surface-alt);color:var(--text);border-color:var(--border-strong);}
   .btn.secondary:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft);}
-  .btn.small{padding:8px 11px;font-size:12.5px;}
+  .btn.small{padding:6px 9px;font-size:12px;}
   .btn:disabled{opacity:.35;cursor:not-allowed;}
   .btn.on{background:var(--accent);color:#fff;border-color:var(--accent);}
 
-  #app{position:fixed;inset:0;display:flex;flex-direction:column;padding:calc(10px + env(safe-area-inset-top,0px)) 12px calc(10px + env(safe-area-inset-bottom,0px));gap:8px;--ed-scale:1;}
+  #app{position:fixed;inset:0;display:flex;flex-direction:column;padding:calc(6px + env(safe-area-inset-top,0px)) 8px calc(6px + env(safe-area-inset-bottom,0px));gap:6px;--ed-scale:1;}
   .topbar{display:flex;align-items:center;gap:10px;flex:0 0 auto;flex-wrap:wrap;}
   .ttl{font-weight:700;font-size:16px;flex:1;min-width:120px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .ttl span{font-weight:500;font-size:12.5px;color:var(--text-faint);}
@@ -57,10 +57,20 @@
   #right{flex:1 1 50%;}
 
   /* ---------- left: source viewer ---------- */
-  .vbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid var(--border);flex:0 0 auto;}
+  .vbar{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;align-items:center;gap:5px;padding:5px 8px;border-bottom:1px solid var(--border);flex:0 0 auto;}
+  .vbar::-webkit-scrollbar{display:none;}
+  .vbar>*{flex:none;}
+  .vset{display:none;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 10px;border-bottom:1px solid var(--border);flex:0 0 auto;background:var(--surface-alt);}
+  .vset.open{display:flex;}
+  .vset label{font-size:12px;color:var(--text-soft);display:flex;align-items:center;gap:4px;cursor:pointer;}
+  .vset select{font:inherit;font-size:12px;padding:5px 6px;border-radius:var(--radius-sm);border:1px solid var(--border-strong);background:var(--surface-alt);color:var(--text);max-width:150px;}
+  .topbar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:6px;}
+  .topbar::-webkit-scrollbar{display:none;}
+  .topbar>*{flex:none;}
+  .topbar .ttl{flex:1 1 auto;min-width:60px;font-size:14px;}
   .vbar label{font-size:12px;color:var(--text-soft);display:flex;align-items:center;gap:4px;cursor:pointer;}
   .vbar select{font:inherit;font-size:12px;padding:6px 6px;border-radius:var(--radius-sm);border:1px solid var(--border-strong);background:var(--surface-alt);color:var(--text);max-width:150px;}
-  .vstatus{font-size:12px;color:var(--text-soft);padding:6px 12px;border-bottom:1px solid var(--border);flex:0 0 auto;line-height:1.45;}
+  .vstatus{font-size:11.5px;color:var(--text-soft);padding:4px 10px;border-bottom:1px solid var(--border);flex:0 0 auto;line-height:1.45;}
   .vstatus b{color:var(--text);}
   #stage{flex:1 1 auto;min-height:0;overflow:auto;background:var(--stage);position:relative;overscroll-behavior:contain;}
   #pad{display:inline-block;vertical-align:top;box-sizing:content-box;}
@@ -78,9 +88,10 @@
   #noimg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px;color:var(--text-soft);font-size:14px;}
 
   /* ---------- right: editor (same look as the original editor) ---------- */
-  .ed-tips{font-size:11.5px;color:var(--text-soft);line-height:1.5;margin-bottom:6px;flex:0 0 auto;}
+  .ed-tips{display:none;font-size:11.5px;color:var(--text-soft);line-height:1.5;margin-bottom:6px;flex:0 0 auto;}
+  .ed-tips.show{display:block;}
   .ed-tips b{color:var(--text);}
-  #search{flex:0 0 auto;width:100%;margin-bottom:4px;font:inherit;font-size:13px;padding:9px 11px;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--surface-sunken);color:var(--text);}
+  #search{flex:0 0 auto;width:100%;margin-bottom:3px;font:inherit;font-size:12.5px;padding:6px 10px;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--surface-sunken);color:var(--text);}
   .status-text{font-size:12px;color:var(--text-soft);flex:0 0 auto;min-height:0;}
   .word-list{flex:1 1 auto;min-height:0;overflow:auto;margin-top:6px;border:1px solid var(--border);border-radius:var(--radius-lg);background:var(--surface);padding:0 12px;}
   .word-row{display:flex;align-items:flex-start;gap:12px;padding:calc(14px * var(--ed-scale)) 0;border-bottom:1px solid var(--border);cursor:default;}
@@ -133,7 +144,6 @@
     #main{flex-direction:column;}
     #left{flex:0 0 44%;}
     #right{flex:1 1 auto;}
-    .ed-tips{display:none;}
     /* phones: toolbars become one scrollable row so the page area keeps its space */
     .topbar,.vbar{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;}
     .topbar::-webkit-scrollbar,.vbar::-webkit-scrollbar{display:none;}
@@ -156,6 +166,7 @@
     <button class="btn secondary small" id="wordsBtn" title="Paste a list of words, one per line, to make new cards (or fill the cards that have no word yet)">＋ Words</button>
     <button class="btn secondary small" id="importBtn" title="Bring the strokes and words of another HTML file into this editor">📄 Import HTML</button>
     <button class="btn secondary small" id="dupBtn" title="Find and remove duplicate words">🧹 Remove duplicates</button>
+    <button class="btn secondary small" id="tipsBtn" title="Show or hide the tips">? Tips</button>
     <input type="file" id="importFile" accept=".html,.htm,text/html" multiple style="display:none">
     <button class="btn secondary small" id="resetBtn" title="Go back to the original cards">↺ Reset</button>
     <button class="btn secondary small" id="exportBtn" title="Download the strokes and words.txt as a zip">⬇ Download zip</button>
@@ -170,21 +181,23 @@
         <button class="btn secondary small" id="zIn" title="Zoom in">+</button>
         <button class="btn secondary small" id="zFit" title="Show the whole page">Fit</button>
         <button class="btn secondary small" id="zFocus" title="Jump back to this card's box">⌖ Card</button>
+        <button class="btn secondary small on" id="bringBtn" title="ON: click inside a box on the page and that box's image goes to the row BELOW the selected row (the images in between shift, text never moves) and that row becomes selected, so the next click fills the row after it. When several boxes overlap, the box whose centre is nearest to your click is used. OFF: a click just selects that card.">⤴ Bring card here</button>
+        <button class="btn secondary small" id="panBtn" title="Drag to move the page instead of selecting (touch screens)">✋ Pan</button>
+        <select id="srcSel" title="Source image"></select>
+        <button class="btn secondary small" id="addSrc" title="Add another page image">＋ Page image</button>
+        <button class="btn secondary small" id="setBtn" title="More settings: card zoom, where boxes are placed, N key step, upscale, display options">⚙</button>
+        <input type="file" id="srcFile" accept="image/*" style="display:none">
+      </div>
+      <div class="vset" id="vset">
         <label title="Zoom used when you double-click a card. Leave empty for Auto. Type a percent (e.g. 60), or zoom the page how you like and press Use current."><span>Card zoom</span><input type="number" id="fzIn" min="5" max="400" step="5" placeholder="Auto" style="width:64px;font:inherit;font-size:12px;padding:5px 6px;border-radius:var(--radius-sm);border:1px solid var(--border-strong);background:var(--surface-alt);color:var(--text)"><span>%</span></label>
         <button class="btn secondary small" id="fzUse" title="Make the page's current zoom the default when you click a card">Use current</button>
         <label title="Where a box is shown when you double-click a card or click a box on the page. X = % of the frame width from the left, Y = % of the frame height from the top. 12.5 and 50 = the centre of the left-most of four vertical parts."><span>Place at X</span><input type="number" id="placeX" min="0" max="100" step="0.5" style="width:56px;font:inherit;font-size:12px;padding:5px 6px;border-radius:9px;border:1px solid var(--border-strong);background:var(--surface-alt);color:var(--text);"><span>% Y</span><input type="number" id="placeY" min="0" max="100" step="0.5" style="width:56px;font:inherit;font-size:12px;padding:5px 6px;border-radius:9px;border:1px solid var(--border-strong);background:var(--surface-alt);color:var(--text);"><span>%</span></label>
         <label title="Key N (or Alt+N inside a text box): the page goes to the left-most side with the SAME zoom and moves a little further down the page (the next line). The number is how far, in % of the page frame height. Shift+N moves back up a line."><span>N: left + down</span><input type="number" id="placeN" min="1" max="100" step="1" style="width:50px;font:inherit;font-size:12px;padding:5px 6px;border-radius:9px;border:1px solid var(--border-strong);background:var(--surface-alt);color:var(--text);"><span>%</span></label>
         <button class="btn secondary small" id="fzAuto" title="Back to automatic card zoom">Auto</button>
-        <button class="btn secondary small on" id="bringBtn" title="ON: click inside a box on the page and that box's image goes to the row BELOW the selected row (the images in between shift, text never moves) and that row becomes selected, so the next click fills the row after it. When several boxes overlap, the box whose centre is nearest to your click is used. OFF: a click just selects that card.">⤴ Bring card here</button>
-        <button class="btn secondary small" id="panBtn" title="Drag to move the page instead of selecting (touch screens)">✋ Pan</button>
-        <select id="srcSel" title="Source image"></select>
-        <button class="btn small" id="findBtn" title="Find the strokes on this page automatically (strokes above dotted lines) and put them into the cards in reading order">✨ Find strokes</button>
-        <button class="btn secondary small" id="addSrc" title="Add another page image">＋ Page image</button>
         <select id="upSel" title="Enlarge new page images so crops stay sharp"><option value="4">upscale ×4</option><option value="2">upscale ×2</option><option value="1">no upscale</option></select>
         <label><input type="checkbox" id="dimChk" checked> dim</label>
         <label><input type="checkbox" id="allChk" checked> all boxes</label>
         <label><input type="checkbox" id="nextChk"> next card after drag</label>
-        <input type="file" id="srcFile" accept="image/*" style="display:none">
       </div>
       <div class="vstatus" id="vstatus"></div>
       <div id="stage"><div id="pad"><div id="wrap"><img id="srcImg" alt=""><div id="boxes"></div><div id="hov"></div><div id="drag"></div><div id="ov"></div></div></div></div>
@@ -586,305 +599,6 @@ function assignCrop(x0, y0, x1, y1){
   }
 }
 
-/* ============================================================
-   Find strokes automatically: a JavaScript port of strokes.py "detect".
-   For practice sheets: strokes above dotted ruling lines. Output in reading order.
-   ============================================================ */
-function mulberry32(a){ return function(){ a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-function blurSep(src, W, H, sigma){
-  var rad = Math.max(1, Math.ceil(sigma * 3)), ker = new Float32Array(2 * rad + 1), s = 0, i, x, y, k;
-  for(i = -rad; i <= rad; i++){ ker[i + rad] = Math.exp(-i * i / (2 * sigma * sigma)); s += ker[i + rad]; }
-  for(i = 0; i < ker.length; i++) ker[i] /= s;
-  var tmp = new Float32Array(W * H), out = new Float32Array(W * H), acc, row, p;
-  for(y = 0; y < H; y++){
-    row = y * W;
-    for(x = 0; x < W; x++){
-      acc = 0;
-      for(k = -rad; k <= rad; k++){ p = x + k; p = p < 0 ? 0 : (p >= W ? W - 1 : p); acc += src[row + p] * ker[k + rad]; }
-      tmp[row + x] = acc;
-    }
-  }
-  for(y = 0; y < H; y++){
-    for(x = 0; x < W; x++){
-      acc = 0;
-      for(k = -rad; k <= rad; k++){ p = y + k; p = p < 0 ? 0 : (p >= H ? H - 1 : p); acc += tmp[p * W + x] * ker[k + rad]; }
-      out[y * W + x] = acc;
-    }
-  }
-  return out;
-}
-/* very wide blur: shrink, blur, enlarge (same result, far faster) */
-function bigBlur(src, W, H, sigma){
-  var d = Math.max(1, Math.floor(sigma / 3));
-  if(d === 1) return blurSep(src, W, H, sigma);
-  var w2 = Math.ceil(W / d), h2 = Math.ceil(H / d), small = new Float32Array(w2 * h2), cnt = new Float32Array(w2 * h2), x, y, j;
-  for(y = 0; y < H; y++){ for(x = 0; x < W; x++){ j = ((y / d) | 0) * w2 + ((x / d) | 0); small[j] += src[y * W + x]; cnt[j]++; } }
-  for(j = 0; j < small.length; j++) small[j] /= cnt[j];
-  var bl = blurSep(small, w2, h2, sigma / d), out = new Float32Array(W * H);
-  var xa = new Int32Array(W), xb = new Int32Array(W), xt = new Float32Array(W);
-  for(x = 0; x < W; x++){ var fx = (x + 0.5) / d - 0.5, a = Math.max(0, Math.min(w2 - 1, Math.floor(fx))); xa[x] = a; xb[x] = Math.min(w2 - 1, a + 1); xt[x] = Math.max(0, Math.min(1, fx - a)); }
-  for(y = 0; y < H; y++){
-    var fy = (y + 0.5) / d - 0.5, y0 = Math.max(0, Math.min(h2 - 1, Math.floor(fy))), y1 = Math.min(h2 - 1, y0 + 1), ty = Math.max(0, Math.min(1, fy - y0));
-    for(x = 0; x < W; x++){
-      var top = bl[y0 * w2 + xa[x]] * (1 - xt[x]) + bl[y0 * w2 + xb[x]] * xt[x], bot = bl[y1 * w2 + xa[x]] * (1 - xt[x]) + bl[y1 * w2 + xb[x]] * xt[x];
-      out[y * W + x] = top * (1 - ty) + bot * ty;
-    }
-  }
-  return out;
-}
-/* 8-connected components of a Uint8 mask, with area / bbox / centroid sums */
-function labelCC(mask, W, H){
-  var lab = new Int32Array(W * H), parent = [0], next = 1, x, y, i, a, b, c, d, m;
-  function find(v){ while(parent[v] !== v){ parent[v] = parent[parent[v]]; v = parent[v]; } return v; }
-  function union(u, v){ u = find(u); v = find(v); if(u !== v){ if(u < v) parent[v] = u; else parent[u] = v; } }
-  for(y = 0; y < H; y++){
-    for(x = 0; x < W; x++){
-      i = y * W + x; if(!mask[i]) continue;
-      a = x > 0 ? lab[i - 1] : 0; b = y > 0 ? lab[i - W] : 0;
-      c = (y > 0 && x > 0) ? lab[i - W - 1] : 0; d = (y > 0 && x < W - 1) ? lab[i - W + 1] : 0;
-      m = 0; if(a) m = a; if(b && (!m || b < m)) m = b; if(c && (!m || c < m)) m = c; if(d && (!m || d < m)) m = d;
-      if(!m){ lab[i] = next; parent.push(next); next++; }
-      else { lab[i] = m; if(a) union(a, m); if(b) union(b, m); if(c) union(c, m); if(d) union(d, m); }
-    }
-  }
-  var remap = new Int32Array(next), rootId = new Int32Array(next), n = 0, rt;
-  for(i = 1; i < next; i++){ rt = find(i); if(!rootId[rt]) rootId[rt] = ++n; remap[i] = rootId[rt]; }
-  var area = new Int32Array(n + 1), x0 = new Int32Array(n + 1).fill(2147483647), y0 = new Int32Array(n + 1).fill(2147483647), x1 = new Int32Array(n + 1).fill(-1), y1 = new Int32Array(n + 1).fill(-1), sx = new Float64Array(n + 1), sy = new Float64Array(n + 1), l;
-  for(y = 0; y < H; y++){
-    for(x = 0; x < W; x++){
-      i = y * W + x; l = lab[i]; if(!l) continue;
-      l = remap[l]; lab[i] = l; area[l]++; sx[l] += x; sy[l] += y;
-      if(x < x0[l]) x0[l] = x; if(x > x1[l]) x1[l] = x; if(y < y0[l]) y0[l] = y; if(y > y1[l]) y1[l] = y;
-    }
-  }
-  return { lab: lab, n: n, area: area, x0: x0, y0: y0, x1: x1, y1: y1, sx: sx, sy: sy };
-}
-/* polynomial through points, x centred and scaled for stability */
-function polyfit(xs, ys, deg){
-  var n = xs.length, m = 0, s = 1e-9, i, j, k, t, p, f;
-  for(i = 0; i < n; i++) m += xs[i]; m /= n;
-  for(i = 0; i < n; i++) s = Math.max(s, Math.abs(xs[i] - m));
-  var A = [], b = [];
-  for(j = 0; j <= deg; j++){ A.push(new Array(deg + 1).fill(0)); b.push(0); }
-  for(i = 0; i < n; i++){
-    t = (xs[i] - m) / s; p = [1, t, t * t];
-    for(j = 0; j <= deg; j++){ b[j] += p[j] * ys[i]; for(k = 0; k <= deg; k++) A[j][k] += p[j] * p[k]; }
-  }
-  for(i = 0; i <= deg; i++){
-    var piv = i; for(j = i + 1; j <= deg; j++) if(Math.abs(A[j][i]) > Math.abs(A[piv][i])) piv = j;
-    var tmp = A[i]; A[i] = A[piv]; A[piv] = tmp; var tb = b[i]; b[i] = b[piv]; b[piv] = tb;
-    if(Math.abs(A[i][i]) < 1e-12) continue;
-    for(j = i + 1; j <= deg; j++){ f = A[j][i] / A[i][i]; for(k = i; k <= deg; k++) A[j][k] -= f * A[i][k]; b[j] -= f * b[i]; }
-  }
-  var c = new Array(deg + 1).fill(0);
-  for(i = deg; i >= 0; i--){ var v = b[i]; for(k = i + 1; k <= deg; k++) v -= A[i][k] * c[k]; c[i] = Math.abs(A[i][i]) < 1e-12 ? 0 : v / A[i][i]; }
-  return { m: m, s: s, c: c };
-}
-function polyval(P, x){ var t = (x - P.m) / P.s, v = 0, p = 1; for(var i = 0; i < P.c.length; i++){ v += P.c[i] * p; p *= t; } return v; }
-/* RANSAC: repeatedly fit a gentle curve through roughly collinear dot centres */
-function findRulingLines(dots, width, tol, minDots, rng, wideDist){
-  var pts = dots.slice(), lines = [], it, kk, j, n;
-  for(it = 0; it < 40; it++){
-    n = pts.length; if(n < minDots) break;
-    var bestCount = 0, bestA = 0, bestB = 0;
-    for(kk = 0; kk < 400; kk++){
-      var i1 = (rng() * n) | 0, i2 = (rng() * n) | 0, i3 = (rng() * n) | 0;
-      if(i1 === i2 || i2 === i3 || i1 === i3) continue;
-      var p1 = pts[i1], p2 = pts[i2], p3 = pts[i3];
-      if(Math.max(p1[0], p2[0], p3[0]) - Math.min(p1[0], p2[0], p3[0]) < width * 0.05) continue;
-      var mx = (p1[0] + p2[0] + p3[0]) / 3, my = (p1[1] + p2[1] + p3[1]) / 3, sxx = 0, sxy = 0;
-      sxx = (p1[0] - mx) * (p1[0] - mx) + (p2[0] - mx) * (p2[0] - mx) + (p3[0] - mx) * (p3[0] - mx);
-      sxy = (p1[0] - mx) * (p1[1] - my) + (p2[0] - mx) * (p2[1] - my) + (p3[0] - mx) * (p3[1] - my);
-      if(sxx < 1e-9) continue;
-      var a = sxy / sxx, b = my - a * mx, cnt = 0;
-      for(j = 0; j < n; j++){ if(Math.abs(pts[j][1] - (a * pts[j][0] + b)) < tol * 2) cnt++; }
-      if(cnt > bestCount){ bestCount = cnt; bestA = a; bestB = b; }
-    }
-    if(bestCount < minDots) break;
-    var inl = new Uint8Array(n), count = 0, P = null, good = true, rf, xs, ys, xmin, xmax;
-    for(j = 0; j < n; j++) inl[j] = Math.abs(pts[j][1] - (bestA * pts[j][0] + bestB)) < tol * 2 ? 1 : 0;
-    function fit(){
-      xs = []; ys = []; xmin = 1e18; xmax = -1e18;
-      for(j = 0; j < n; j++) if(inl[j]){ xs.push(pts[j][0]); ys.push(pts[j][1]); if(pts[j][0] < xmin) xmin = pts[j][0]; if(pts[j][0] > xmax) xmax = pts[j][0]; }
-      return polyfit(xs, ys, (xs.length >= 6 && xmax - xmin > wideDist) ? 2 : 1);
-    }
-    for(rf = 0; rf < 3; rf++){
-      P = fit(); count = 0;
-      for(j = 0; j < n; j++){ inl[j] = Math.abs(pts[j][1] - polyval(P, pts[j][0])) < tol ? 1 : 0; count += inl[j]; }
-      if(count < minDots){ good = false; break; }
-    }
-    if(!good || count < minDots) break;
-    P = fit();
-    lines.push({ P: P, n: count, x0: xmin, x1: xmax });
-    var rest = []; for(j = 0; j < n; j++) if(!inl[j]) rest.push(pts[j]);
-    pts = rest;
-  }
-  lines.sort(function(A, B){ return polyval(A.P, width / 2) - polyval(B.P, width / 2); });
-  return lines;
-}
-/* src: a canvas (the page at full size). zoomK: how much the page was enlarged from the original photo (4 = the skill's 4x). */
-function detectStrokes(src, zoomK){
-  var imgW = src.width, imgH = src.height;
-  var sc = (zoomK || 4) / 4;                                  /* image px per "4x px" used to tune strokes.py */
-  var w = Math.min(1, 3000 / Math.max(imgW, imgH));           /* work on a smaller copy of very big pages */
-  var W = Math.max(8, Math.round(imgW * w)), H = Math.max(8, Math.round(imgH * w)), r = w * sc;
-  var cv = document.createElement("canvas"); cv.width = W; cv.height = H;
-  var cx = cv.getContext("2d", { willReadFrequently: true }); cx.imageSmoothingQuality = "high"; cx.drawImage(src, 0, 0, W, H);
-  var rgba = cx.getImageData(0, 0, W, H).data, N = W * H, gray = new Float32Array(N), i, x, y, j;
-  for(i = 0; i < N; i++) gray[i] = 0.299 * rgba[i * 4] + 0.587 * rgba[i * 4 + 1] + 0.114 * rgba[i * 4 + 2];
-  var blur = blurSep(gray, W, H, 2.0 * r);
-  var bs = Math.max(Math.floor(Math.min(W, H) / 12) | 1, Math.round(51 * r) | 1);
-  var bg = bigBlur(blur, W, H, 0.3 * ((bs - 1) * 0.5 - 1) + 0.8);
-  var mask = new Uint8Array(N);
-  for(i = 0; i < N; i++) mask[i] = blur[i] <= bg[i] - 14 ? 1 : 0;
-  gray = null; blur = null; bg = null;
-
-  var cc = labelCC(mask, W, H), dotLo = 6 * r * r, dotHi = 900 * r * r, cand = [], cands = [], l;
-  for(l = 1; l <= cc.n; l++){
-    var ar = cc.area[l], bw = cc.x1[l] - cc.x0[l] + 1, bh = cc.y1[l] - cc.y0[l] + 1;
-    if(ar >= dotLo && ar <= dotHi && bw / Math.max(bh, 1) > 0.4 && bw / Math.max(bh, 1) < 2.5 && Math.max(bw, bh) < 75 * r){
-      cand.push([cc.sx[l] / ar, cc.sy[l] / ar]); cands.push(l);
-    }
-  }
-  var tol = 14 * r, rng = mulberry32(1);
-  var lines = cand.length ? findRulingLines(cand, W, tol, 12, rng, 200 * r) : [];
-  function lineY(li, xx){ return polyval(lines[li].P, xx); }
-  if(lines.length){
-    var kill = new Uint8Array(cc.n + 1);
-    cands.forEach(function(lb, ci){
-      var px = cand[ci][0], py = cand[ci][1];
-      for(var li = 0; li < lines.length; li++){
-        if(Math.abs(py - lineY(li, px)) < tol && lines[li].x0 - 120 * r <= px && px <= lines[li].x1 + 120 * r){ kill[lb] = 1; break; }
-      }
-    });
-    for(i = 0; i < N; i++){ var lb = cc.lab[i]; if(lb && kill[lb]) mask[i] = 0; }
-  }
-  cc = null;
-  /* ignore page edges, row numbers, captions */
-  var lm = Math.round(W * 0.07), rm = Math.round(W * 0.98), tm = Math.round(H * 0.01), bm = Math.round(H * 0.97);
-  for(y = 0; y < H; y++){
-    var rowOff = y * W;
-    if(y < tm || y >= bm){ for(x = 0; x < W; x++) mask[rowOff + x] = 0; continue; }
-    for(x = 0; x < lm; x++) mask[rowOff + x] = 0;
-    for(x = rm; x < W; x++) mask[rowOff + x] = 0;
-  }
-  /* join a stroke with its nearby marks: grow the ink (on a coarse grid) and take connected blobs */
-  var R = 61 * r / 2, g = Math.max(1, Math.floor(R / 4)), Wl = Math.ceil(W / g), Hl = Math.ceil(H / g);
-  var low = new Uint8Array(Wl * Hl), dil = new Uint8Array(Wl * Hl);
-  for(y = 0; y < H; y++){ for(x = 0; x < W; x++){ if(mask[y * W + x]) low[((y / g) | 0) * Wl + ((x / g) | 0)] = 1; } }
-  var Rc = Math.max(1, Math.round(R / g)), dy, dx, yy, xx, hx;
-  for(dy = -Rc; dy <= Rc; dy++){
-    hx = Math.floor(Math.sqrt(Rc * Rc - dy * dy));
-    for(y = 0; y < Hl; y++){
-      yy = y + dy; if(yy < 0 || yy >= Hl) continue;
-      for(x = 0; x < Wl; x++){
-        if(!low[y * Wl + x]) continue;
-        for(dx = -hx; dx <= hx; dx++){ xx = x + dx; if(xx >= 0 && xx < Wl) dil[yy * Wl + xx] = 1; }
-      }
-    }
-  }
-  var gl = labelCC(dil, Wl, Hl), G = gl.n;
-  var gInk = new Int32Array(G + 1), gx0 = new Int32Array(G + 1).fill(2147483647), gy0 = new Int32Array(G + 1).fill(2147483647), gx1 = new Int32Array(G + 1).fill(-1), gy1 = new Int32Array(G + 1).fill(-1);
-  for(y = 0; y < H; y++){
-    for(x = 0; x < W; x++){
-      if(!mask[y * W + x]) continue;
-      var gi = gl.lab[((y / g) | 0) * Wl + ((x / g) | 0)]; if(!gi) continue;
-      gInk[gi]++; if(x < gx0[gi]) gx0[gi] = x; if(x > gx1[gi]) gx1[gi] = x; if(y < gy0[gi]) gy0[gi] = y; if(y > gy1[gi]) gy1[gi] = y;
-    }
-  }
-  var minInk = 250 * r * r, bodyInk = 2500 * r * r, bodySize = 140 * r, reach = 420 * r, penalty = 250 * r, minAbove = 20 * r;
-  var items = [];
-  for(var q = 1; q <= G; q++){ if(gInk[q] >= minInk) items.push({ bbox: [gx0[q], gy0[q], gx1[q], gy1[q]], ink: gInk[q] }); }
-  function rowOf(bb){
-    if(!lines.length) return 0;
-    var mid = (bb[0] + bb[2]) / 2;
-    for(var li = 0; li < lines.length; li++){ if(lineY(li, mid) > bb[1] + minAbove) return li; }
-    return lines.length - 1;
-  }
-  function isBody(it){ var b = it.bbox; return it.ink >= bodyInk || Math.max(b[2] - b[0], b[3] - b[1]) >= bodySize; }
-  function gapOf(b1, b2){
-    var ddx = Math.max(b1[0] - b2[2], b2[0] - b1[2], 0), ddy = Math.max(b1[1] - b2[3], b2[1] - b1[3], 0);
-    return Math.sqrt(ddx * ddx + ddy * ddy);
-  }
-  var bodies = items.filter(isBody), marks = items.filter(function(it){ return !isBody(it); }), alone = [];
-  bodies.forEach(function(b){ b.row = rowOf(b.bbox); });
-  marks.forEach(function(mk){
-    mk.row = rowOf(mk.bbox);
-    var best = null, bd = 1e18;
-    bodies.forEach(function(b){
-      var d = gapOf(mk.bbox, b.bbox) + (b.row === mk.row ? 0 : penalty);
-      if(d <= reach && d < bd){ bd = d; best = b; }
-    });
-    if(best){
-      var bb = best.bbox, mb = mk.bbox;
-      best.bbox = [Math.min(bb[0], mb[0]), Math.min(bb[1], mb[1]), Math.max(bb[2], mb[2]), Math.max(bb[3], mb[3])];
-      best.ink += mk.ink;
-    } else if(mk.ink >= minInk){ alone.push(mk); }
-  });
-  items = bodies.concat(alone);
-  var rowsFound = lines.length;
-  if(!lines.length && items.length){
-    /* no dotted lines found: group by vertical position instead */
-    items.sort(function(a, b){ return (a.bbox[1] + a.bbox[3]) - (b.bbox[1] + b.bbox[3]); });
-    var hs = items.map(function(it){ return it.bbox[3] - it.bbox[1]; }).sort(function(a, b){ return a - b; }), medH = hs[hs.length >> 1] || 1;
-    var rowNo = 0, lastC = null;
-    items.forEach(function(it){ var c = (it.bbox[1] + it.bbox[3]) / 2; if(lastC !== null && c - lastC > medH * 1.2) rowNo++; it.row = rowNo; lastC = c; });
-    rowsFound = rowNo + 1;
-  }
-  items.forEach(function(it){
-    var b = it.bbox;
-    if(alone.indexOf(it) > -1) it.row = rowOf(b);
-    it.lineY = lines.length ? Math.max(lineY(it.row, b[0]), lineY(it.row, b[2])) : b[3];
-  });
-  items.sort(function(a, b){ return a.row - b.row || a.bbox[0] - b.bbox[0]; });
-  /* crop rectangles in page pixels (same padding as strokes.py crop_rect, scaled to this page) */
-  var padX = 110 * sc, padTop = 120 * sc, padBottom = 45 * sc;
-  var strokes = items.map(function(it){
-    var b = it.bbox, X0 = b[0] / w, Y0 = b[1] / w, X1 = b[2] / w, Y1 = b[3] / w, LY = it.lineY / w;
-    var Lc = Math.max(0, Math.floor(X0 - padX)), Tc = Math.max(0, Math.floor(Y0 - padTop));
-    var Rc2 = Math.min(imgW, Math.ceil(X1 + padX)), Bc = Math.min(imgH, Math.ceil(Math.max(LY + padBottom, Y1 + 20 * sc)));
-    return { rect: [Lc, Tc, Math.max(Lc + 8, Rc2), Math.max(Tc + 8, Bc)], row: it.row };
-  });
-  return { strokes: strokes, lines: lines.length, rows: rowsFound };
-}
-
-/* ---- Find strokes button: detect, then put the strokes into the cards ---- */
-function cropToUrl(rect){
-  var cv = document.createElement("canvas"); cv.width = rect[2] - rect[0]; cv.height = rect[3] - rect[1];
-  cv.getContext("2d").drawImage(srcCanvas, rect[0], rect[1], cv.width, cv.height, 0, 0, cv.width, cv.height);
-  return cv.toDataURL("image/png");
-}
-function applyFound(res, mode){
-  var srcId = state.srcId, made = 0;
-  mutate(function(){ return made + " stroke" + (made === 1 ? "" : "s") + " found and placed in reading order."; }, function(){
-    var items = res.strokes.map(function(st){ return { image: cropToUrl(st.rect), rect: st.rect, src: srcId }; }), k = 0, first = null;
-    state.cards.forEach(function(c){
-      if(k >= items.length) return;
-      if(mode === "fill" && c.image) return;
-      c.image = items[k].image; c.rect = items[k].rect; c.src = srcId; if(!first) first = c.id; k++;
-    });
-    while(k < items.length){ var b = blank(); b.image = items[k].image; b.rect = items[k].rect; b.src = srcId; state.cards.push(b); if(!first) first = b.id; k++; }
-    made = items.length; state.sel = first || state.sel;
-  });
-}
-$("findBtn").addEventListener("click", function(){
-  var src = srcById(state.srcId);
-  if(src.placeholder){ toast("Add a page image first (+ Page image, or drop a photo on the page area)."); return; }
-  toast("Finding strokes… a big page can take several seconds.");
-  setTimeout(function(){
-    var res;
-    try{ res = detectStrokes(srcCanvas, src.zoom || 4); }catch(e){ toast("Could not analyse this page. Cut the strokes by dragging on the page."); return; }
-    if(!res.strokes.length){ toast("No strokes found on this page. Cut them by dragging on the page."); return; }
-    var note = res.lines ? "" : " No dotted lines were found, so strokes were grouped by their position on the page.";
-    if(!state.cards.some(function(c){ return c.image; })){ applyFound(res, "fill"); if(note) toast(note.trim()); return; }
-    openModal("Find strokes",
-      "Found <b>" + res.strokes.length + "</b> stroke" + (res.strokes.length === 1 ? "" : "s") + " on <b>" + res.rows + "</b> line" + (res.rows === 1 ? "" : "s") + ", read left to right, line by line." + note,
-      [ { label: "Fill the cards that have no image<small>Strokes go into the cards without an image, in order. Cards that already have an image are not touched. Extra strokes become new cards at the end.</small>", fn: function(){ applyFound(res, "fill"); } },
-        { label: "Replace the images from the first card<small>Strokes go to card 1, 2, 3… and replace what is there. Words stay as they are. Extra strokes become new cards at the end.</small>", secondary: true, fn: function(){ applyFound(res, "replace"); } },
-        { label: "Cancel", secondary: true } ]);
-  }, 60);
-});
-
 /* wheel over the page = zoom in / out around the pointer; Shift+wheel scrolls sideways */
 stage.addEventListener("wheel", function(e){
   e.preventDefault();
@@ -916,6 +630,8 @@ $("fzAuto").addEventListener("click", function(){ setFz(0); toast("Card zoom is 
 $("zFocus").addEventListener("click", function(){ var c = curCard(); if(c && c.rect && c.src === state.srcId) focusRect(c.rect); else toast("This card has no box on this page yet."); });
 function showBring(){ $("bringBtn").classList.toggle("on", !!state.bring); if(!state.bring) hov.style.display = "none"; }
 $("bringBtn").addEventListener("click", function(){ state.bring = !state.bring; showBring(); save(); toast(state.bring ? "Click a box on the page: its image goes to the row below the selected row." : "Click a box on the page: it selects that card and shows it at the Place at spot."); });
+$("setBtn").addEventListener("click", function(){ var o = $("vset").classList.toggle("open"); this.classList.toggle("on", o); });
+$("tipsBtn").addEventListener("click", function(){ var o = document.querySelector(".ed-tips").classList.toggle("show"); this.classList.toggle("on", o); });
 $("panBtn").addEventListener("click", function(){ panMode = !panMode; this.classList.toggle("on", panMode); ov.classList.toggle("pan", panMode); });
 ["dimChk", "allChk"].forEach(function(id){ $(id).addEventListener("change", drawBoxes); });
 $("srcSel").addEventListener("change", function(){ showSource(this.value); });

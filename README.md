@@ -21,17 +21,16 @@ After the first visit it also opens with no internet.
 
 ## Using it
 
-1. **+ Page image** (or drop a photo on the page area) to load a shorthand practice sheet.
-2. **✨ Find strokes** finds every stroke on the page by itself (strokes above dotted lines), reads them left to right, line by line, and puts each one into a card. It takes a few seconds on a big page.
-3. **＋ Words** to paste your words, one per line. Word 1 goes with stroke 1, word 2 with stroke 2, and so on. The two lists never have to match in number.
-4. Fix anything: select a card and **drag on the page** to re-cut its stroke, double-click a card to jump to where it was cut, **⇄ Merge with next** joins two images side by side.
-5. **⬇ Download zip** or **⬇ HTML to import** to get your strokes and words out.
-6. **📄 Import HTML** brings in files made earlier by the Strokes Editor skill.
+1. **+ Page image** (or drop a photo on the page area) to load a shorthand page.
+2. **＋ Words** and paste your words, one per line.
+3. Select a card, then **drag on the page** to cut its stroke. Double-click a card to jump to where it was cut.
+4. **⬇ Download zip** or **⬇ HTML to import** to get your strokes and words out.
+5. **📄 Import HTML** brings in files made earlier by the Strokes Editor skill.
 
-**Find strokes works best** on sheets where strokes sit above dotted ruling lines. On a printed book page, where strokes sit between printed words, it may box the words as well. Delete those cards and cut the strokes by hand with a drag.
+- The toolbars are kept short on purpose. **⚙** (above the page) opens the extra settings (card zoom, where boxes are placed, N key step, upscale, display options) and **? Tips** (top right) shows the list of tips. Both stay closed until you open them.
 
 ## Good to know
 
 - Your cards and page images are saved **in this browser on this device only** (not on GitHub). Use **Download zip** or **HTML to import** as your backup, and to move work to another device.
 - Clearing the browser's site data, or **↺ Reset**, removes the saved work.
-- To update the app later: upload the new `index.html` to the repository (Add file → Upload files, same name replaces it), and change `VERSION` in `sw.js` (for example `strokes-editor-v3`) so installed copies refresh.
+- To update the app later: upload the new `index.html` to the repository (Add file → Upload files, same name replaces it), and change `VERSION` in `sw.js` (for example `strokes-editor-v5`) so installed copies refresh.
