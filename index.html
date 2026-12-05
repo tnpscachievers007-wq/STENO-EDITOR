@@ -594,6 +594,7 @@ function assignCrop(x0, y0, x1, y1){
     c.image = url; c.rect = [x0, y0, x1, y1]; c.src = state.srcId;
   });
   flashRow(id);
+  focusRect([x0, y0, x1, y1], undefined, true);   /* the box you just drew goes to the Place at spot too (zoom stays) */
   if($("nextChk").checked && idx < state.cards.length - 1){
     selectCard(state.cards[idx + 1].id, { fromView: true });
   }

@@ -33,4 +33,4 @@ After the first visit it also opens with no internet.
 
 - Your cards and page images are saved **in this browser on this device only** (not on GitHub). Use **Download zip** or **HTML to import** as your backup, and to move work to another device.
 - Clearing the browser's site data, or **↺ Reset**, removes the saved work.
-- To update the app later: upload the new `index.html` to the repository (Add file → Upload files, same name replaces it), and change `VERSION` in `sw.js` (for example `strokes-editor-v5`) so installed copies refresh.
+- To update the app later: upload the new `index.html` to the repository (Add file → Upload files, same name replaces it), and change `VERSION` in `sw.js` (for example `strokes-editor-v6`) so installed copies refresh.
