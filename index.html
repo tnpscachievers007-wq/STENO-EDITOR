@@ -1,0 +1,1289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Strokes Editor</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#5b5be0">
+<meta name="application-name" content="Strokes Editor">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Strokes Editor">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+
+<style>
+  :root{
+    --bg:#f4f5fa; --surface:#ffffff; --surface-alt:#f7f7fc; --surface-sunken:#eef0f7;
+    --border:#e4e6f0; --border-strong:#d5d8e6; --text:#181a22; --text-soft:#6c7080; --text-faint:#9a9eb0;
+    --accent:#5b5be0; --accent-strong:#4a4ad4; --accent-soft:#edecff; --accent-contrast:#fff;
+    --good:#15a05e; --bad:#e0405e; --bad-strong:#c62e4b;
+    --radius-lg:16px; --radius-md:12px; --radius-sm:9px; --radius-pill:999px;
+    --shadow-md:0 10px 30px -12px rgba(24,26,34,.22);
+    --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    --stage:#dfe2ee;
+    color-scheme:light;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0c0d12; --surface:#16171f; --surface-alt:#1b1c26; --surface-sunken:#101117;
+      --border:#282a37; --border-strong:#343646; --text:#eef0f8; --text-soft:#a2a6ba; --text-faint:#6c7086;
+      --accent:#8586ff; --accent-strong:#9d9eff; --accent-soft:#211f3a; --good:#38d787; --bad:#ff6b85; --bad-strong:#ff8398;
+      --shadow-md:0 14px 34px -14px rgba(0,0,0,.55); --stage:#0a0b10; color-scheme:dark;
+    }
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;height:100%;overflow:hidden;}
+  body{background:var(--bg);color:var(--text);font-family:var(--font);-webkit-font-smoothing:antialiased;}
+  button{font-family:inherit;}
+  .btn{font-family:inherit;font-weight:600;font-size:13px;line-height:1;padding:10px 14px;border-radius:var(--radius-sm);border:1px solid var(--accent);background:var(--accent);color:var(--accent-contrast);cursor:pointer;-webkit-tap-highlight-color:transparent;}
+  .btn:hover{background:var(--accent-strong);}
+  .btn.secondary{background:var(--surface-alt);color:var(--text);border-color:var(--border-strong);}
+  .btn.secondary:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft);}
+  .btn.small{padding:8px 11px;font-size:12.5px;}
+  .btn:disabled{opacity:.35;cursor:not-allowed;}
+  .btn.on{background:var(--accent);color:#fff;border-color:var(--accent);}
+
+  #app{position:fixed;inset:0;display:flex;flex-direction:column;padding:calc(10px + env(safe-area-inset-top,0px)) 12px calc(10px + env(safe-area-inset-bottom,0px));gap:8px;--ed-scale:1;}
+  .topbar{display:flex;align-items:center;gap:10px;flex:0 0 auto;flex-wrap:wrap;}
+  .ttl{font-weight:700;font-size:16px;flex:1;min-width:120px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .ttl span{font-weight:500;font-size:12.5px;color:var(--text-faint);}
+  .grp{display:flex;gap:4px;align-items:center;}
+  #main{flex:1 1 auto;min-height:0;display:flex;gap:10px;}
+  .pane{min-width:0;min-height:0;display:flex;flex-direction:column;}
+  #left{flex:1 1 50%;border:1px solid var(--border);border-radius:var(--radius-lg);background:var(--surface);overflow:hidden;}
+  #right{flex:1 1 50%;}
+
+  /* ---------- left: source viewer ---------- */
+  .vbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid var(--border);flex:0 0 auto;}
+  .vbar label{font-size:12px;color:var(--text-soft);display:flex;align-items:center;gap:4px;cursor:pointer;}
+  .vbar select{font:inherit;font-size:12px;padding:6px 6px;border-radius:var(--radius-sm);border:1px solid var(--border-strong);background:var(--surface-alt);color:var(--text);max-width:150px;}
+  .vstatus{font-size:12px;color:var(--text-soft);padding:6px 12px;border-bottom:1px solid var(--border);flex:0 0 auto;line-height:1.45;}
+  .vstatus b{color:var(--text);}
+  #stage{flex:1 1 auto;min-height:0;overflow:auto;background:var(--stage);position:relative;overscroll-behavior:contain;}
+  #pad{display:inline-block;vertical-align:top;box-sizing:content-box;}
+  #wrap{position:relative;overflow:hidden;margin:0;background:#fff;user-select:none;-webkit-user-select:none;}
+  #srcImg{display:block;width:100%;height:100%;pointer-events:none;-webkit-user-drag:none;image-rendering:auto;}
+  #ov{position:absolute;inset:0;cursor:crosshair;touch-action:none;}
+  #ov.pan{cursor:grab;}
+  .rc{position:absolute;pointer-events:none;border:2px solid rgba(91,91,224,.45);border-radius:2px;}
+  .rc .tag{position:absolute;left:-2px;top:-22px;background:rgba(91,91,224,.85);color:#fff;font-size:11px;font-weight:700;padding:2px 6px;border-radius:5px 5px 5px 0;line-height:1.2;}
+  .rc.cur{border:3px solid #ff3b6b;border-radius:3px;z-index:3;}
+  .rc.cur .tag{background:#ff3b6b;font-size:12px;top:-24px;}
+  .dim .rc.cur{box-shadow:0 0 0 99999px rgba(10,12,24,.34);}
+  #hov{position:absolute;display:none;border:2px dashed #00b86b;background:rgba(0,184,107,.14);z-index:4;pointer-events:none;}
+  #drag{position:absolute;display:none;border:2px dashed #00b86b;background:rgba(0,184,107,.16);z-index:5;pointer-events:none;}
+  #noimg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px;color:var(--text-soft);font-size:14px;}
+
+  /* ---------- right: editor (same look as the original editor) ---------- */
+  .ed-tips{font-size:11.5px;color:var(--text-soft);line-height:1.5;margin-bottom:6px;flex:0 0 auto;}
+  .ed-tips b{color:var(--text);}
+  #search{flex:0 0 auto;width:100%;margin-bottom:4px;font:inherit;font-size:13px;padding:9px 11px;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--surface-sunken);color:var(--text);}
+  .status-text{font-size:12px;color:var(--text-soft);flex:0 0 auto;min-height:0;}
+  .word-list{flex:1 1 auto;min-height:0;overflow:auto;margin-top:6px;border:1px solid var(--border);border-radius:var(--radius-lg);background:var(--surface);padding:0 12px;}
+  .word-row{display:flex;align-items:flex-start;gap:12px;padding:calc(14px * var(--ed-scale)) 0;border-bottom:1px solid var(--border);cursor:default;}
+  .list-spacer{flex:none;pointer-events:none;}
+  .word-row.sel{background:var(--accent-soft);box-shadow:-12px 0 0 var(--accent-soft),12px 0 0 var(--accent-soft);}
+  .word-row.flash{animation:flash .9s ease;}
+  @keyframes flash{0%{background:#c9f5df;box-shadow:-12px 0 0 #c9f5df,12px 0 0 #c9f5df;}100%{}}
+  .word-row.match{outline:2px solid var(--bad);outline-offset:-2px;border-radius:6px;}
+  .idx{color:var(--text-faint);font-size:13px;width:28px;padding-top:14px;flex:0 0 auto;}
+  .word-row > .btn.small{padding:10px 12px;flex:0 0 auto;}
+  .img-cell{display:flex;flex-direction:column;gap:5px;width:calc(190px * var(--ed-scale));flex:0 0 calc(190px * var(--ed-scale));}
+  .img-slot{position:relative;width:100%;height:calc(104px * var(--ed-scale));display:flex;align-items:center;justify-content:center;background:#fff;border:1px solid var(--border);border-radius:var(--radius-sm);overflow:hidden;cursor:pointer;outline:none;}
+  .img-slot img{width:100%;height:100%;object-fit:contain;display:block;-webkit-user-drag:none;user-select:none;}
+  .img-slot.empty{background:var(--surface-sunken);border:1.5px dashed var(--border-strong);color:var(--text-faint);font-size:10.5px;line-height:1.35;text-align:center;padding:6px;}
+  .word-row.sel .img-slot{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft);}
+  .img-tools{display:flex;flex-wrap:wrap;gap:4px;}
+  .img-tool{font-family:inherit;font-size:10.5px;font-weight:600;line-height:1;padding:5px 8px;border-radius:var(--radius-pill);border:1px solid var(--border);background:var(--surface-alt);color:var(--text-soft);cursor:pointer;}
+  .img-tool:hover:not(:disabled){color:var(--accent);border-color:var(--accent);}
+  .img-tool.danger:hover:not(:disabled){color:var(--bad-strong);border-color:var(--bad);}
+  .img-tool:disabled{opacity:.35;cursor:not-allowed;}
+  .img-tools{flex-wrap:nowrap;}
+  .img-tool.img-merge{flex:1 1 auto;font-size:calc(12px * var(--ed-scale));padding:calc(8px * var(--ed-scale)) 10px;}
+  .img-tool.img-arrow{flex:1 1 0;font-size:calc(34px * var(--ed-scale));padding:calc(8px * var(--ed-scale)) 10px;min-width:64px;min-height:calc(52px * var(--ed-scale));display:flex;align-items:center;justify-content:center;border-radius:var(--radius-sm);}
+  .txt-wrap{flex:1 1 220px;min-width:0;display:flex;flex-direction:column;gap:3px;}
+  .inline-edit{width:100%;font-family:inherit;font-size:calc(28px * var(--ed-scale));padding:calc(12px * var(--ed-scale)) 14px;min-height:calc(56px * var(--ed-scale));border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface-sunken);color:var(--text);}
+  .inline-edit:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft);}
+  .txt-arrow{width:44px;align-self:center;height:calc(24px * var(--ed-scale));padding:0;line-height:1;font-size:13px;cursor:pointer;background:var(--surface-alt);border:1px solid var(--border);color:var(--text-soft);border-radius:var(--radius-sm);display:flex;align-items:center;justify-content:center;}
+  .txt-arrow:hover:not(:disabled){border-color:var(--accent);color:var(--accent);background:var(--accent-soft);}
+  .txt-arrow:disabled{opacity:.3;cursor:not-allowed;}
+  .empty-note{padding:30px;text-align:center;color:var(--text-faint);}
+
+  .toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translate(-50%,14px);opacity:0;pointer-events:none;z-index:900;display:flex;align-items:center;gap:12px;max-width:calc(100% - 28px);padding:10px 16px;background:var(--text);color:var(--bg);border-radius:var(--radius-pill);box-shadow:var(--shadow-md);font-size:13px;font-weight:600;transition:opacity .2s,transform .2s;}
+  .toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto;}
+  .toast button{font:inherit;font-weight:700;background:none;border:none;color:var(--accent);cursor:pointer;padding:0;text-decoration:underline;}
+  .lb{position:fixed;inset:0;z-index:800;background:rgba(0,0,0,.82);display:none;align-items:center;justify-content:center;padding:24px;}
+  .lb.open{display:flex;}
+  .lb img{max-width:100%;max-height:100%;background:#fff;border-radius:8px;}
+
+  .mdl{position:fixed;inset:0;z-index:850;background:rgba(10,12,24,.55);display:none;align-items:center;justify-content:center;padding:16px;}
+  .mdl.open{display:flex;}
+  .mdl-card{width:100%;max-width:460px;max-height:90vh;overflow:auto;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:var(--radius-lg);padding:18px;box-shadow:var(--shadow-md);}
+  .mdl-title{font-size:17px;font-weight:700;margin-bottom:8px;}
+  .mdl-body{font-size:13.5px;line-height:1.55;color:var(--text-soft);}
+  .mdl-body b{color:var(--text);}
+  .mdl-body ul{margin:6px 0 0;padding-left:18px;max-height:150px;overflow:auto;}
+  .mdl-btns{display:flex;flex-direction:column;gap:8px;margin-top:14px;}
+  .mdl-btns .btn{width:100%;padding:12px 14px;font-size:14px;}
+  .mdl-btns small{display:block;font-weight:500;opacity:.85;margin-top:3px;font-size:11.5px;}
+  @media (max-width:860px){
+    #main{flex-direction:column;}
+    #left{flex:0 0 44%;}
+    #right{flex:1 1 auto;}
+    .ed-tips{display:none;}
+    /* phones: toolbars become one scrollable row so the page area keeps its space */
+    .topbar,.vbar{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;}
+    .topbar::-webkit-scrollbar,.vbar::-webkit-scrollbar{display:none;}
+    .topbar>*,.vbar>*{flex:none;}
+    .ttl{display:none;}
+    .vstatus{max-height:3.2em;overflow:auto;}
+    #left{flex:0 0 46%;min-height:0;}
+    .img-cell{width:calc(140px * var(--ed-scale));flex:0 0 calc(140px * var(--ed-scale));}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="topbar">
+    <div class="ttl">✏️ Stroke cards editor <span id="count"></span></div>
+    <div class="grp">
+      <button class="btn secondary small" id="smaller" title="Smaller rows">A−</button>
+      <button class="btn secondary small" id="bigger" title="Bigger rows">A+</button>
+    </div>
+    <button class="btn secondary small" id="wordsBtn" title="Paste a list of words, one per line, to make new cards (or fill the cards that have no word yet)">＋ Words</button>
+    <button class="btn secondary small" id="importBtn" title="Bring the strokes and words of another HTML file into this editor">📄 Import HTML</button>
+    <button class="btn secondary small" id="dupBtn" title="Find and remove duplicate words">🧹 Remove duplicates</button>
+    <input type="file" id="importFile" accept=".html,.htm,text/html" multiple style="display:none">
+    <button class="btn secondary small" id="resetBtn" title="Go back to the original cards">↺ Reset</button>
+    <button class="btn secondary small" id="exportBtn" title="Download the strokes and words.txt as a zip">⬇ Download zip</button>
+    <button class="btn small" id="importHtmlBtn" title="Download one HTML file with all strokes and words. Import it in the Steno Drill app (Library: Import HTML file).">⬇ HTML to import</button>
+  </div>
+
+  <div id="main">
+    <!-- LEFT: source page -->
+    <div class="pane" id="left">
+      <div class="vbar">
+        <button class="btn secondary small" id="zOut" title="Zoom out">−</button>
+        <button class="btn secondary small" id="zIn" title="Zoom in">+</button>
+        <button class="btn secondary small" id="zFit" title="Show the whole page">Fit</button>
+        <button class="btn secondary small" id="zFocus" title="Jump back to this card's box">⌖ Card</button>
+        <label title="Zoom used when you double-click a card. Leave empty for Auto. Type a percent (e.g. 60), or zoom the page how you like and press Use current."><span>Card zoom</span><input type="number" id="fzIn" min="5" max="400" step="5" placeholder="Auto" style="width:64px;font:inherit;font-size:12px;padding:5px 6px;border-radius:var(--radius-sm);border:1px solid var(--border-strong);background:var(--surface-alt);color:var(--text)"><span>%</span></label>
+        <button class="btn secondary small" id="fzUse" title="Make the page's current zoom the default when you click a card">Use current</button>
+        <label title="Where a box is shown when you double-click a card or click a box on the page. X = % of the frame width from the left, Y = % of the frame height from the top. 12.5 and 50 = the centre of the left-most of four vertical parts."><span>Place at X</span><input type="number" id="placeX" min="0" max="100" step="0.5" style="width:56px;font:inherit;font-size:12px;padding:5px 6px;border-radius:9px;border:1px solid var(--border-strong);background:var(--surface-alt);color:var(--text);"><span>% Y</span><input type="number" id="placeY" min="0" max="100" step="0.5" style="width:56px;font:inherit;font-size:12px;padding:5px 6px;border-radius:9px;border:1px solid var(--border-strong);background:var(--surface-alt);color:var(--text);"><span>%</span></label>
+        <label title="Key N (or Alt+N inside a text box): the page goes to the left-most side with the SAME zoom and moves a little further down the page (the next line). The number is how far, in % of the page frame height. Shift+N moves back up a line."><span>N: left + down</span><input type="number" id="placeN" min="1" max="100" step="1" style="width:50px;font:inherit;font-size:12px;padding:5px 6px;border-radius:9px;border:1px solid var(--border-strong);background:var(--surface-alt);color:var(--text);"><span>%</span></label>
+        <button class="btn secondary small" id="fzAuto" title="Back to automatic card zoom">Auto</button>
+        <button class="btn secondary small on" id="bringBtn" title="ON: click inside a box on the page and that box's image goes to the row BELOW the selected row (the images in between shift, text never moves) and that row becomes selected, so the next click fills the row after it. When several boxes overlap, the box whose centre is nearest to your click is used. OFF: a click just selects that card.">⤴ Bring card here</button>
+        <button class="btn secondary small" id="panBtn" title="Drag to move the page instead of selecting (touch screens)">✋ Pan</button>
+        <select id="srcSel" title="Source image"></select>
+        <button class="btn secondary small" id="addSrc" title="Add another page image">＋ Page image</button>
+        <select id="upSel" title="Enlarge new page images so crops stay sharp"><option value="4">upscale ×4</option><option value="2">upscale ×2</option><option value="1">no upscale</option></select>
+        <label><input type="checkbox" id="dimChk" checked> dim</label>
+        <label><input type="checkbox" id="allChk" checked> all boxes</label>
+        <label><input type="checkbox" id="nextChk"> next card after drag</label>
+        <input type="file" id="srcFile" accept="image/*" style="display:none">
+      </div>
+      <div class="vstatus" id="vstatus"></div>
+      <div id="stage"><div id="pad"><div id="wrap"><img id="srcImg" alt=""><div id="boxes"></div><div id="hov"></div><div id="drag"></div><div id="ov"></div></div></div></div>
+    </div>
+
+    <!-- RIGHT: editor -->
+    <div class="pane" id="right">
+      <div class="ed-tips"><b>Click a card</b> to select it (the page stays where it is) &nbsp;·&nbsp; <b>double-click a card</b> to jump to where it was cut &nbsp;·&nbsp; <b>drag on the page</b> to replace its image &nbsp;·&nbsp; <b>click a box on the page</b> to put that image in the row below the selected row and show it at the Place at spot &nbsp;·&nbsp; <b>⇄ Merge with next</b> puts this image on the left and the next row's image on the right &nbsp;·&nbsp; <b>mouse wheel</b> on the page zooms &nbsp;·&nbsp; <b>right-click drag</b> on the page moves it (hand) &nbsp;·&nbsp; <b>↑ / ↓</b> move between rows &nbsp;·&nbsp; <b>N</b> page to the left-most side, same zoom, a little further down (Alt+N inside a text box; Shift+N goes back up) &nbsp;·&nbsp; <b>Alt+↑ / Alt+↓</b> join text up / down &nbsp;·&nbsp; <b>Enter</b> split at cursor &nbsp;·&nbsp; <b>Backspace</b> at start joins up &nbsp;·&nbsp; <b>Ctrl+Z</b> undo</div>
+      <input type="text" id="search" placeholder="Search words… (matching rows get a red outline)">
+      <div class="status-text" id="searchStatus"></div>
+      <div class="word-list" id="list"></div>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<div class="lb" id="lb"><img alt=""></div>
+<div class="mdl" id="mdl"><div class="mdl-card"><div class="mdl-title" id="mdlTitle"></div><div class="mdl-body" id="mdlBody"></div><div class="mdl-btns" id="mdlBtns"></div></div></div>
+
+<script>
+(function(){
+"use strict";
+var BUILD = "app";
+var KEY = "strokeCardsEditor::" + BUILD;
+var NAME = "steno";
+var PAGE_NAME = "";
+var DEFAULT_SRC = "";
+var DEFAULT_CARDS = [];
+var APP = !DEFAULT_SRC;          /* installable-app build: starts empty, saves in IndexedDB */
+var PRE = null;                  /* state restored from IndexedDB (app build) */
+
+function uid(){ return Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-3); }
+function $(id){ return document.getElementById(id); }
+function clone(a){ return a.map(function(c){ return Object.assign({}, c, { rect: c.rect ? c.rect.slice() : null }); }); }
+
+var state = { cards: [], sources: [], sel: null, srcId: "s0", scale: 1, focusZoom: 0, bring: true, placeX: 12.5, placeY: 50, nStep: 20 };
+var history = [];
+var defaultCards = DEFAULT_CARDS.map(function(c){ return { id: uid(), text: c.text, image: c.image, rect: c.rect, src: "s0" }; });
+
+/* ---------- storage ---------- */
+function placeholderUrl(){
+  var c = document.createElement("canvas"); c.width = 1200; c.height = 1500;
+  var x = c.getContext("2d"); x.fillStyle = "#ffffff"; x.fillRect(0, 0, 1200, 1500);
+  x.fillStyle = "#b4b8cc"; x.textAlign = "center"; x.font = "bold 58px system-ui, sans-serif"; x.fillText("No page image yet", 600, 640);
+  x.font = "40px system-ui, sans-serif"; x.fillText("Tap  + Page image  or drop a photo here", 600, 725);
+  return c.toDataURL("image/png");
+}
+function dropPlaceholder(){
+  var p = state.sources[0];
+  if(!p || !p.placeholder || state.sources.length < 2) return;
+  state.sources.shift();
+  var fb = state.sources[0].id;
+  state.cards.forEach(function(c){ if(c.src === p.id){ c.src = fb; c.rect = null; } });
+  if(state.srcId === p.id) state.srcId = fb;
+}
+var idbDb = null, idbTimer = null;
+function idbOpen(cb){
+  try{
+    var rq = indexedDB.open("strokeCardsEditorApp", 1);
+    rq.onupgradeneeded = function(){ rq.result.createObjectStore("kv"); };
+    rq.onsuccess = function(){ idbDb = rq.result; cb(); };
+    rq.onerror = function(){ cb(); };
+  }catch(e){ cb(); }
+}
+function idbGet(cb){
+  if(!idbDb){ cb(null); return; }
+  try{ var r = idbDb.transaction("kv").objectStore("kv").get("state"); r.onsuccess = function(){ cb(r.result || null); }; r.onerror = function(){ cb(null); }; }catch(e){ cb(null); }
+}
+function idbWrite(){
+  if(!idbDb) return;
+  try{
+    var data = { cards: state.cards, sources: state.sources.filter(function(s){ return !s.placeholder; }), scale: state.scale, focusZoom: state.focusZoom, bring: state.bring, placeX: state.placeX, placeY: state.placeY, nStep: state.nStep };
+    var tx = idbDb.transaction("kv", "readwrite"); tx.objectStore("kv").put(data, "state");
+    tx.onerror = function(){ if(!warned){ warned = true; toast("Could not save in this browser. Download the zip to keep your work."); } };
+  }catch(e){}
+}
+function idbSave(){ clearTimeout(idbTimer); idbTimer = setTimeout(idbWrite, 300); }
+window.addEventListener("pagehide", function(){ if(APP){ clearTimeout(idbTimer); idbWrite(); } });
+var warned = false;
+function save(){
+  if(APP){ idbSave(); return; }
+  try{
+    var extra = state.sources.filter(function(s){ return s.id !== "s0"; });
+    localStorage.setItem(KEY, JSON.stringify({ cards: state.cards, scale: state.scale, focusZoom: state.focusZoom, bring: state.bring, placeX: state.placeX, placeY: state.placeY, nStep: state.nStep }));
+    try{ localStorage.setItem(KEY + "::src", JSON.stringify(extra)); }catch(e){ localStorage.removeItem(KEY + "::src"); }
+  }catch(e){
+    if(!warned){ warned = true; toast("Browser storage is full or blocked. Download the zip to keep your work."); }
+  }
+}
+function load(){
+  state.sources = DEFAULT_SRC ? [{ id: "s0", name: PAGE_NAME, url: DEFAULT_SRC }] : [{ id: "s0", name: "(no page image yet)", url: placeholderUrl(), placeholder: true }];
+  var ok = false;
+  function applySettings(d){
+    state.scale = d.scale || 1; state.focusZoom = d.focusZoom || 0; state.bring = d.bring !== false;
+    state.placeX = (d.placeX >= 0 && d.placeX <= 100) ? d.placeX : 12.5; state.placeY = (d.placeY >= 0 && d.placeY <= 100) ? d.placeY : 50;
+    state.nStep = (d.nStep > 0 && d.nStep <= 100) ? d.nStep : 20;
+  }
+  if(APP && PRE && PRE.cards && PRE.cards.length){
+    applySettings(PRE); state.cards = PRE.cards; (PRE.sources || []).forEach(function(x){ state.sources.push(x); }); ok = true;
+  } else if(!APP){
+    try{
+      var raw = localStorage.getItem(KEY);
+      if(raw){
+        var d = JSON.parse(raw);
+        if(d && d.cards && d.cards.length){ state.cards = d.cards; applySettings(d); ok = true; }
+      }
+      var rs = localStorage.getItem(KEY + "::src");
+      if(rs) JSON.parse(rs).forEach(function(x){ state.sources.push(x); });
+    }catch(e){}
+  }
+  if(!ok){ state.cards = APP ? [{ id: uid(), text: "", image: null, rect: null, src: "s0" }] : clone(defaultCards); }
+  dropPlaceholder();
+  var valid = {}; state.sources.forEach(function(x){ valid[x.id] = true; });
+  var fb = state.sources[0].id;
+  state.cards.forEach(function(c){ if(!valid[c.src]) { c.src = fb; c.rect = null; } });
+  state.srcId = fb;
+}
+
+/* ---------- toast ---------- */
+var toastTimer = null;
+function toast(msg, undoFn){
+  var el = $("toast");
+  el.textContent = msg;
+  if(undoFn){
+    var b = document.createElement("button");
+    b.textContent = "Undo";
+    b.addEventListener("click", function(){ clearTimeout(toastTimer); el.classList.remove("show"); undoFn(); });
+    el.appendChild(b);
+  }
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ el.classList.remove("show"); }, undoFn ? 6000 : 3200);
+}
+
+/* ---------- history ---------- */
+function mutate(msg, fn){
+  history.push({ cards: clone(state.cards), sel: state.sel });
+  if(history.length > 50) history.shift();
+  fn();
+  save(); renderList(); drawBoxes(); updateStatus();
+  if(typeof msg === "function") msg = msg();
+  if(msg) toast(msg, undo);
+}
+function undo(){
+  var h = history.pop();
+  if(!h){ toast("Nothing to undo."); return; }
+  state.cards = h.cards; state.sel = h.sel;
+  save(); renderList(); drawBoxes(); updateStatus(); toast("Undone.");
+}
+
+/* ---------- helpers ---------- */
+function idxOf(id){ for(var i = 0; i < state.cards.length; i++) if(state.cards[i].id === id) return i; return -1; }
+function curCard(){ var i = idxOf(state.sel); return i < 0 ? null : state.cards[i]; }
+function srcById(id){ for(var i = 0; i < state.sources.length; i++) if(state.sources[i].id === id) return state.sources[i]; return state.sources[0]; }
+function blank(){ return { id: uid(), text: "", image: null, rect: null, src: state.srcId }; }
+function empty(c){ return !c.text && !c.image; }
+
+/* ============================================================
+   LEFT: source viewer
+   ============================================================ */
+var stage = $("stage"), wrap = $("wrap"), srcImg = $("srcImg"), ov = $("ov"), boxes = $("boxes"), dragEl = $("drag");
+var zoom = 0.2, imgW = 1, imgH = 1, srcCanvas = null, panMode = false;
+
+function loadImage(url){
+  return new Promise(function(res, rej){ var im = new Image(); im.onload = function(){ res(im); }; im.onerror = rej; im.src = url; });
+}
+function showSource(id, cb){
+  var s = srcById(id);
+  state.srcId = s.id;
+  var sel = $("srcSel"); sel.value = s.id;
+  loadImage(s.url).then(function(im){
+    imgW = im.naturalWidth; imgH = im.naturalHeight;
+    srcImg.src = s.url;
+    srcCanvas = document.createElement("canvas");
+    srcCanvas.width = imgW; srcCanvas.height = imgH;
+    srcCanvas.getContext("2d").drawImage(im, 0, 0);
+    applyZoom(zoom < fitZoom() ? fitZoom() : zoom);
+    drawBoxes(); updateStatus();
+    if(cb) cb();
+  }, function(){ toast("Could not load that image."); });
+}
+function fitZoom(){ return Math.max(0.02, (stage.clientWidth - 2) / imgW); }
+var padX = 0, padY = 0;
+function applyZoom(z, anchor){
+  var old = zoom;
+  z = Math.max(fitZoom(), Math.min(4, z));   /* never smaller than the page width: no empty space around the image */
+  var sw = stage.clientWidth, sh = stage.clientHeight;
+  var px = anchor && anchor.px != null ? anchor.px : sw / 2;
+  var py = anchor && anchor.py != null ? anchor.py : sh / 2;
+  var ax, ay;
+  if(anchor){ ax = anchor.x; ay = anchor.y; }
+  else { ax = (stage.scrollLeft + sw / 2 - padX) / old; ay = (stage.scrollTop + sh / 2 - padY) / old; }
+  zoom = z;
+  wrap.style.width = Math.round(imgW * zoom) + "px";
+  wrap.style.height = Math.round(imgH * zoom) + "px";
+  /* empty space around the page (only when zoomed in) so a card near an edge can still be centred */
+  padX = 0; padY = 0;                        /* no empty margin around the page image */
+  $("pad").style.padding = "0";
+  stage.scrollLeft = padX + ax * zoom - px;
+  stage.scrollTop = padY + ay * zoom - py;
+}
+var lastPtr = 0;
+document.addEventListener("pointerdown", function(){ lastPtr = Date.now(); }, true);
+function focusRect(r, smooth, keepZoom, dy){
+  if(!r) return;
+  var rw = r[2] - r[0], rh = r[3] - r[1];
+  var sw = stage.clientWidth, sh = stage.clientHeight;
+  var before = zoom;
+  if(!keepZoom){
+    if(state.focusZoom > 0){
+      /* user-chosen default: exact zoom (in or out) */
+      applyZoom(state.focusZoom);
+    } else {
+      /* auto zoom: the box should fit around the chosen place (so with the default left-column spot it stays inside that column) */
+      var wFrac = Math.max(0.1, Math.min(0.45, 2 * Math.min(state.placeX, 100 - state.placeX) / 100 * 0.9));
+      var hFrac = Math.max(0.1, Math.min(0.42, 2 * Math.min(state.placeY, 100 - state.placeY) / 100 * 0.9));
+      var target = Math.min(sw * wFrac / rw, sh * hFrac / rh);
+      target = Math.max(fitZoom(), Math.min(3, target));
+      if(zoom < target) applyZoom(target);
+    }
+  }
+  /* put the box centre at the chosen place: placeX % of the frame width from the left and placeY % of its height from the top.
+     Default 12.5 / 50 = the centre of the left-most of four vertical parts. The box is never allowed to go out of view. */
+  var cx = padX + (r[0] + r[2]) / 2 * zoom, cy = padY + (r[1] + r[3]) / 2 * zoom;
+  var loX = rw * zoom / 2 + 8, loY = rh * zoom / 2 + 8;
+  var px = Math.max(loX, sw * (state.placeX / 100)), py = Math.max(loY, Math.min(sh - loY, sh * ((state.placeY + (dy || 0)) / 100)));
+  var left = Math.max(0, cx - px), top = Math.max(0, cy - py);
+  stage.scrollTo({ left: left, top: top, behavior: (smooth === false || zoom !== before) ? "auto" : "smooth" });
+}
+function pct(v, total){ return (v / total * 100) + "%"; }
+function drawBoxes(){
+  boxes.innerHTML = "";
+  wrap.classList.toggle("dim", $("dimChk").checked);
+  var showAll = $("allChk").checked;
+  state.cards.forEach(function(c, i){
+    if(!c.rect || c.src !== state.srcId) return;
+    var cur = c.id === state.sel;
+    if(!cur && !showAll) return;
+    var d = document.createElement("div");
+    d.className = "rc" + (cur ? " cur" : "");
+    d.style.left = pct(c.rect[0], imgW); d.style.top = pct(c.rect[1], imgH);
+    d.style.width = pct(c.rect[2] - c.rect[0], imgW); d.style.height = pct(c.rect[3] - c.rect[1], imgH);
+    var t = document.createElement("div"); t.className = "tag"; t.textContent = (i + 1);
+    d.appendChild(t);
+    boxes.appendChild(d);
+  });
+  var old = $("noimg"); if(old) old.remove();
+}
+function updateStatus(){
+  var c = curCard(), i = idxOf(state.sel), el = $("vstatus");
+  if(srcById(state.srcId).placeholder){ el.innerHTML = "Start here: <b>+ Page image</b> (or drop a photo on this area), then <b>＋ Words</b> to paste your words, then select a card and <b>drag on the page</b> to cut its stroke."; return; }
+  if(!c){ el.innerHTML = "Select a card on the right, then <b>drag on the page</b> to cut its image."; return; }
+  var info = "";
+  if(c.rect && c.src === state.srcId){
+    info = " · cut from <b>" + Math.round(c.rect[2] - c.rect[0]) + " × " + Math.round(c.rect[3] - c.rect[1]) + " px</b> (red box)";
+  } else if(c.rect){
+    info = " · its box is on another page image";
+  } else {
+    info = " · no source box yet";
+  }
+  el.innerHTML = "Card <b>" + (i + 1) + "</b>" + (c.text ? " “" + esc(c.text) + "”" : "") + info + " — <b>drag on the page</b> to replace its image.";
+}
+function esc(s){ return String(s).replace(/[&<>"]/g, function(m){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]; }); }
+
+/* --- selecting by dragging --- */
+var drag = null;
+function toImg(e){
+  var r = wrap.getBoundingClientRect();
+  return { x: Math.max(0, Math.min(imgW, (e.clientX - r.left) / r.width * imgW)), y: Math.max(0, Math.min(imgH, (e.clientY - r.top) / r.height * imgH)) };
+}
+ov.addEventListener("pointerdown", function(e){
+  if(e.button === 1) return;
+  ov.setPointerCapture(e.pointerId);
+  if(panMode || e.button === 2){
+    drag = { pan: true, sx: e.clientX, sy: e.clientY, l: stage.scrollLeft, t: stage.scrollTop };
+    ov.style.cursor = "grabbing"; return;
+  }
+  var p = toImg(e);
+  drag = { sx: e.clientX, sy: e.clientY, x0: p.x, y0: p.y, x1: p.x, y1: p.y, moved: false };
+});
+ov.addEventListener("contextmenu", function(e){ e.preventDefault(); });
+stage.addEventListener("contextmenu", function(e){ e.preventDefault(); });
+ov.addEventListener("pointermove", function(e){
+  if(!drag){ showHover(e); return; }
+  if(drag.pan){ stage.scrollLeft = drag.l - (e.clientX - drag.sx); stage.scrollTop = drag.t - (e.clientY - drag.sy); return; }
+  if(!drag.moved && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 5) return;
+  drag.moved = true;
+  var p = toImg(e); drag.x1 = p.x; drag.y1 = p.y;
+  var x0 = Math.min(drag.x0, drag.x1), y0 = Math.min(drag.y0, drag.y1), x1 = Math.max(drag.x0, drag.x1), y1 = Math.max(drag.y0, drag.y1);
+  dragEl.style.display = "block";
+  dragEl.style.left = pct(x0, imgW); dragEl.style.top = pct(y0, imgH);
+  dragEl.style.width = pct(x1 - x0, imgW); dragEl.style.height = pct(y1 - y0, imgH);
+});
+/* the box under a point; where boxes overlap, the one whose centre is nearest wins */
+function boxAt(p){
+  var best = null, bd = Infinity;
+  state.cards.forEach(function(c){
+    if(!c.rect || c.src !== state.srcId) return;
+    if(p.x >= c.rect[0] && p.x <= c.rect[2] && p.y >= c.rect[1] && p.y <= c.rect[3]){
+      var dx = p.x - (c.rect[0] + c.rect[2]) / 2, dy = p.y - (c.rect[1] + c.rect[3]) / 2, d = dx * dx + dy * dy;
+      if(d < bd){ bd = d; best = c; }
+    }
+  });
+  return best;
+}
+var hov = $("hov");
+function showHover(e){
+  var b = (state.bring && !panMode) ? boxAt(toImg(e)) : null, cur = curCard();
+  if(!b || (cur && b.id === cur.id)){ hov.style.display = "none"; return; }
+  hov.style.display = "block";
+  hov.style.left = pct(b.rect[0], imgW); hov.style.top = pct(b.rect[1], imgH);
+  hov.style.width = pct(b.rect[2] - b.rect[0], imgW); hov.style.height = pct(b.rect[3] - b.rect[1], imgH);
+}
+ov.addEventListener("pointerleave", function(){ hov.style.display = "none"; });
+/* the clicked box's image goes to the row BELOW the selected row (right after the selected image); the images in between shift one row */
+function bringImage(fromId, curId){
+  var j = idxOf(fromId), i = idxOf(curId), W = state.cards;
+  if(i < 0 || j < 0 || i === j) return;
+  var t = j > i ? i + 1 : i;      /* from below: row i+1. from above: the selected image moves up one, the clicked one lands in row i, still right under it */
+  hov.style.display = "none";
+  function place(id){ var cc = state.cards[idxOf(id)]; if(cc && cc.rect && cc.src === state.srcId) focusRect(cc.rect, undefined, true); }
+  if(t === j){ state.sel = W[t].id; renderList(); drawBoxes(); updateStatus(); flashRow(W[t].id, true); place(W[t].id); return; }
+  var tid;
+  mutate("Image of card " + (j + 1) + " brought to row " + (t + 1) + (j > t ? "; the images in between moved down." : "; the images in between moved up."), function(){
+    function pack(c){ return { image: c.image, rect: c.rect, src: c.src }; }
+    function put(c, q){ c.image = q.image; c.rect = q.rect; c.src = q.src; }
+    var moved = pack(W[j]), k;
+    if(j > t){ for(k = j; k > t; k--) put(W[k], pack(W[k - 1])); }
+    else { for(k = j; k < t; k++) put(W[k], pack(W[k + 1])); }
+    put(W[t], moved);
+    tid = W[t].id; state.sel = tid;   /* selection moves to the row it landed in, so the next click fills the row after it */
+  });
+  flashRow(tid, true);
+  place(tid);
+}
+/* put this row's image on the left and the next row's image on the right as ONE image; text stays as it is */
+function mergeWithNext(id){
+  var i = idxOf(id), W = state.cards;
+  if(i < 0 || i >= W.length - 1 || !W[i].image || !W[i + 1].image){ toast("This row and the next row both need an image to merge."); return; }
+  Promise.all([loadImage(W[i].image), loadImage(W[i + 1].image)]).then(function(ims){
+    var a = ims[0], b = ims[1], gap = 32, H = Math.max(a.naturalHeight, b.naturalHeight);
+    var cv = document.createElement("canvas");
+    cv.width = a.naturalWidth + gap + b.naturalWidth; cv.height = H;
+    var x = cv.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, cv.width, cv.height);
+    x.drawImage(a, 0, H - a.naturalHeight);                       /* bottom aligned so the dotted lines line up */
+    x.drawImage(b, a.naturalWidth + gap, H - b.naturalHeight);
+    var url = cv.toDataURL("image/png");
+    var k = idxOf(id), A = state.cards[k], B = state.cards[k + 1];
+    if(!A || !B || !A.image || !B.image) return;
+    mutate("Images merged: row " + (k + 1) + " on the left, row " + (k + 2) + " on the right. Text unchanged.", function(){
+      if(A.rect && B.rect && A.src === B.src){
+        A.rect = [Math.min(A.rect[0], B.rect[0]), Math.min(A.rect[1], B.rect[1]), Math.max(A.rect[2], B.rect[2]), Math.max(A.rect[3], B.rect[3])];
+      }
+      A.image = url;
+      B.image = null; B.rect = null;
+      state.sel = A.id;
+    });
+    flashRow(id);
+  }, function(){ toast("Could not read the images to merge."); });
+}
+function endDrag(e, cancel){
+  if(!drag) return;
+  var d = drag; drag = null;
+  dragEl.style.display = "none";
+  ov.style.cursor = "";
+  if(d.pan || cancel) return;
+  if(!d.moved){
+    // a simple click: pick the nearest box under the pointer (boxes can overlap)
+    var best = boxAt(toImg(e));
+    if(!best) return;
+    var cur = curCard();
+    if(state.bring && cur && cur.id !== best.id){ bringImage(best.id, cur.id); }
+    else if(state.bring && cur && cur.id === best.id){ toast("That is the selected row\u2019s own image. Click a different box."); }
+    else selectCard(best.id, { fromView: true, go: true, keepZoom: true });
+    return;
+  }
+  var x0 = Math.round(Math.min(d.x0, d.x1)), y0 = Math.round(Math.min(d.y0, d.y1));
+  var x1 = Math.round(Math.max(d.x0, d.x1)), y1 = Math.round(Math.max(d.y0, d.y1));
+  if(x1 - x0 < 12 || y1 - y0 < 12){ toast("That selection is too small."); return; }
+  assignCrop(x0, y0, x1, y1);
+}
+ov.addEventListener("pointerup", function(e){ endDrag(e, false); });
+ov.addEventListener("pointercancel", function(e){ endDrag(e, true); });
+
+function assignCrop(x0, y0, x1, y1){
+  if(srcById(state.srcId).placeholder){ toast("Add a page image first (+ Page image, or drop a photo on the page area)."); return; }
+  var c = curCard();
+  if(!c){ toast("Click a card on the right first, then drag."); return; }
+  var cv = document.createElement("canvas");
+  cv.width = x1 - x0; cv.height = y1 - y0;
+  cv.getContext("2d").drawImage(srcCanvas, x0, y0, x1 - x0, y1 - y0, 0, 0, x1 - x0, y1 - y0);
+  var url = cv.toDataURL("image/png");
+  var id = c.id, idx = idxOf(id);
+  mutate("Card " + (idx + 1) + " image replaced.", function(){
+    c.image = url; c.rect = [x0, y0, x1, y1]; c.src = state.srcId;
+  });
+  flashRow(id);
+  if($("nextChk").checked && idx < state.cards.length - 1){
+    selectCard(state.cards[idx + 1].id, { fromView: true });
+  }
+}
+
+/* wheel over the page = zoom in / out around the pointer; Shift+wheel scrolls sideways */
+stage.addEventListener("wheel", function(e){
+  e.preventDefault();
+  if(e.shiftKey){ stage.scrollLeft += (e.deltaY || e.deltaX); return; }
+  var dy = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY;
+  var r = stage.getBoundingClientRect();
+  var px = e.clientX - r.left, py = e.clientY - r.top;
+  var ax = (stage.scrollLeft + px - padX) / zoom, ay = (stage.scrollTop + py - padY) / zoom;
+  var f = Math.exp(-Math.max(-120, Math.min(120, dy)) * 0.0022);
+  applyZoom(zoom * f, { x: ax, y: ay, px: px, py: py });
+}, { passive: false });
+
+$("zIn").addEventListener("click", function(){ applyZoom(zoom * 1.3); });
+$("zOut").addEventListener("click", function(){ applyZoom(zoom / 1.3); });
+$("zFit").addEventListener("click", function(){ applyZoom(fitZoom()); stage.scrollTo(0, 0); });
+function showFz(){ $("fzIn").value = state.focusZoom > 0 ? Math.round(state.focusZoom * 100) : ""; }
+function setFz(z){ state.focusZoom = z > 0 ? Math.max(0.05, Math.min(4, z)) : 0; showFz(); save(); }
+$("fzIn").addEventListener("change", function(){ var v = parseFloat(this.value); setFz(v > 0 ? v / 100 : 0); var c = curCard(); if(c && c.rect && c.src === state.srcId) focusRect(c.rect, false); });
+function placeChanged(){
+  var x = parseFloat($("placeX").value), y = parseFloat($("placeY").value);
+  state.placeX = (x >= 0 && x <= 100) ? x : 12.5; state.placeY = (y >= 0 && y <= 100) ? y : 50;
+  $("placeX").value = state.placeX; $("placeY").value = state.placeY; save();
+  var c = curCard(); if(c && c.rect && c.src === state.srcId) focusRect(c.rect, false, true);
+}
+$("placeN").addEventListener("change", function(){ var v = parseFloat(this.value); state.nStep = (v > 0 && v <= 100) ? v : 20; this.value = state.nStep; save(); });
+$("placeX").addEventListener("change", placeChanged); $("placeY").addEventListener("change", placeChanged);
+$("fzUse").addEventListener("click", function(){ setFz(zoom); toast("Card zoom set to " + Math.round(zoom * 100) + "%. Clicking a card now opens at this zoom."); });
+$("fzAuto").addEventListener("click", function(){ setFz(0); toast("Card zoom is Auto again."); });
+$("zFocus").addEventListener("click", function(){ var c = curCard(); if(c && c.rect && c.src === state.srcId) focusRect(c.rect); else toast("This card has no box on this page yet."); });
+function showBring(){ $("bringBtn").classList.toggle("on", !!state.bring); if(!state.bring) hov.style.display = "none"; }
+$("bringBtn").addEventListener("click", function(){ state.bring = !state.bring; showBring(); save(); toast(state.bring ? "Click a box on the page: its image goes to the row below the selected row." : "Click a box on the page: it selects that card and shows it at the Place at spot."); });
+$("panBtn").addEventListener("click", function(){ panMode = !panMode; this.classList.toggle("on", panMode); ov.classList.toggle("pan", panMode); });
+["dimChk", "allChk"].forEach(function(id){ $(id).addEventListener("change", drawBoxes); });
+$("srcSel").addEventListener("change", function(){ showSource(this.value); });
+
+/* extra page images */
+function refreshSrcSel(){
+  var sel = $("srcSel"); sel.innerHTML = "";
+  state.sources.forEach(function(s){ var o = document.createElement("option"); o.value = s.id; o.textContent = s.name; sel.appendChild(o); });
+  sel.value = state.srcId;
+}
+$("addSrc").addEventListener("click", function(){ $("srcFile").click(); });
+function addSourceFile(file){
+  if(!file || !/^image\//.test(file.type)) return;
+  var fr = new FileReader();
+  fr.onload = function(){
+    loadImage(fr.result).then(function(im){
+      var k = parseInt($("upSel").value, 10) || 1;
+      k = Math.max(1, Math.min(k, 8000 / Math.max(im.naturalWidth, im.naturalHeight)));
+      var url = fr.result;
+      if(k > 1.01){
+        var c = document.createElement("canvas");
+        c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+        var x = c.getContext("2d"); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high";
+        x.drawImage(im, 0, 0, c.width, c.height);
+        url = c.toDataURL("image/png");
+      }
+      var s = { id: "s" + uid(), name: (file.name || "page").replace(/\.[^.]+$/, "").slice(0, 28), url: url };
+      state.sources.push(s); dropPlaceholder();
+      refreshSrcSel(); save(); renderList();
+      showSource(s.id, function(){ applyZoom(fitZoom()); stage.scrollTo(0, 0); toast("Page image added. Select a card, then drag."); });
+    });
+  };
+  fr.readAsDataURL(file);
+}
+$("srcFile").addEventListener("change", function(){ addSourceFile(this.files[0]); this.value = ""; });
+["dragover", "dragenter"].forEach(function(n){ $("left").addEventListener(n, function(e){ e.preventDefault(); }); });
+$("left").addEventListener("drop", function(e){ e.preventDefault(); var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if(f) addSourceFile(f); });
+
+/* ============================================================
+   RIGHT: editor rows
+   ============================================================ */
+function selectCard(id, opts){
+  opts = opts || {};
+  var c = state.cards[idxOf(id)];
+  if(!c) return;
+  var changed = state.sel !== id;
+  state.sel = id;
+  var rows = $("list").querySelectorAll(".word-row");
+  rows.forEach(function(r){ r.classList.toggle("sel", r.getAttribute("data-id") === id); });
+  if(opts.fromView || opts.toTop) rowToTop(id);
+  var go = function(){ drawBoxes(); updateStatus(); if(opts.go && c.rect && c.src === state.srcId) focusRect(c.rect, undefined, opts.keepZoom, opts.dy); };
+  if(opts.go && c.rect && c.src !== state.srcId){ showSource(c.src, go); } else { go(); }
+}
+/* scroll the card list so this row is at the very top */
+function rowToTop(id){
+  var list = $("list"), row = list.querySelector('.word-row[data-id="' + id + '"]');
+  if(!row) return;
+  var top = row.getBoundingClientRect().top - list.getBoundingClientRect().top + list.scrollTop - 1;
+  list.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+}
+function flashRow(id, toTop){
+  var row = $("list").querySelector('.word-row[data-id="' + id + '"]');
+  if(!row) return;
+  if(toTop) rowToTop(id); else row.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  row.classList.remove("flash"); void row.offsetWidth; row.classList.add("flash");
+}
+function focusInput(i, pos){
+  var rows = $("list").querySelectorAll(".word-row");
+  var inp = rows[i] && rows[i].querySelector("input.inline-edit");
+  if(inp){ inp.focus(); if(pos != null) inp.setSelectionRange(pos, pos); inp.scrollIntoView({ block: "nearest" }); }
+}
+
+/* text shifting (images never move) */
+function textUp(i, cur){
+  var W = state.cards; if(i <= 0 || i >= W.length) return;
+  cur = (cur || "").trim();
+  var joinAt;
+  mutate(null, function(){
+    var prev = W[i - 1], a = (prev.text || "").trim(); joinAt = a.length;
+    prev.text = (a && cur) ? a + " " + cur : (a || cur);
+    for(var m = i; m < W.length - 1; m++) W[m].text = W[m + 1].text;
+    var last = W[W.length - 1]; last.text = "";
+    if(!last.image) W.pop();
+  });
+  focusInput(i - 1, joinAt);
+}
+function textDown(i, cur){
+  var W = state.cards; if(i < 0 || i >= W.length) return;
+  cur = (cur || "").trim();
+  mutate(null, function(){
+    W[i].text = cur;
+    if(W[W.length - 1].text) W.push(blank());
+    for(var j = W.length - 1; j > i; j--) W[j].text = W[j - 1].text;
+    W[i].text = "";
+  });
+  focusInput(i + 1, (state.cards[i + 1].text || "").length);
+}
+/* image shifting (text never moves) */
+function moveImage(id, dir){
+  var i = idxOf(id), W = state.cards;
+  if(i < 0 || !W[i].image) return;
+  if(dir < 0 && i === 0) return;
+  var targetId;
+  mutate("Image moved " + (dir < 0 ? "up" : "down") + ".", function(){
+    var n, k;
+    function take(a, b){ a.image = b.image; a.rect = b.rect; a.src = b.src; }
+    function clear(a){ a.image = null; a.rect = null; }
+    if(dir < 0){
+      n = W.length;
+      for(k = i - 1; k < n - 1; k++) take(W[k], W[k + 1]);
+      clear(W[n - 1]);
+      targetId = W[i - 1].id;
+      var last = W[n - 1];
+      if(n - 1 > i - 1 && !last.text && !last.image) W.pop();
+    } else {
+      if(W[W.length - 1].image) W.push(blank());
+      n = W.length;
+      for(k = n - 1; k > i; k--) take(W[k], W[k - 1]);
+      clear(W[i]);
+      targetId = W[i + 1].id;
+    }
+  });
+  /* the page view on the left is deliberately left untouched (no re-select, no zoom, no scroll) */
+}
+function clearImage(id){
+  var i = idxOf(id); if(i < 0) return;
+  mutate("Image removed.", function(){ state.cards[i].image = null; state.cards[i].rect = null; });
+}
+function viewImage(id){
+  var c = state.cards[idxOf(id)]; if(!c || !c.image) return;
+  $("lb").querySelector("img").src = c.image; $("lb").classList.add("open");
+}
+$("lb").addEventListener("click", function(){ this.classList.remove("open"); });
+
+function buildRow(c, i){
+  var row = document.createElement("div");
+  row.className = "word-row" + (c.id === state.sel ? " sel" : "");
+  row.setAttribute("data-id", c.id);
+
+  var idx = document.createElement("div"); idx.className = "idx"; idx.textContent = (i + 1) + "."; row.appendChild(idx);
+
+  var ins = document.createElement("button");
+  ins.className = "btn secondary small"; ins.textContent = "+"; ins.type = "button";
+  ins.title = "Insert a new blank card above this one";
+  ins.addEventListener("click", function(e){
+    e.stopPropagation();
+    var b = blank();
+    mutate(null, function(){ state.cards.splice(i, 0, b); });
+    selectCard(b.id, {}); focusInput(i);
+  });
+  row.appendChild(ins);
+
+  /* image cell */
+  var cell = document.createElement("div"); cell.className = "img-cell";
+  var slot = document.createElement("div");
+  slot.className = "img-slot" + (c.image ? "" : " empty");
+  slot.title = "Click to select this card. Double-click (anywhere on the card) to jump to where it was cut.";
+  if(c.image){ var im = document.createElement("img"); im.src = c.image; im.alt = ""; im.draggable = false; slot.appendChild(im); }
+  else slot.textContent = "No image. Select this card, then drag on the page";
+  cell.appendChild(slot);
+  var tools = document.createElement("div"); tools.className = "img-tools";
+  function tool(label, title, fn, o){
+    var b = document.createElement("button"); b.type = "button";
+    b.className = "img-tool" + (o && o.danger ? " danger" : "") + (o && o.arrow ? " img-arrow" : "");
+    b.textContent = label; b.title = title;
+    if(o && o.needs && !c.image) b.disabled = true;
+    b.addEventListener("click", function(e){ e.stopPropagation(); fn(); });
+    tools.appendChild(b);
+  }
+  tool("\u2191", "Move this image up one row (replaces the image above; all images below move up)", function(){ moveImage(c.id, -1); }, { needs: true, arrow: true });
+  tool("\u2193", "Move this image down one row (leaves this row empty; all images below move down)", function(){ moveImage(c.id, 1); }, { needs: true, arrow: true });
+  cell.appendChild(tools);
+  var tools2 = document.createElement("div"); tools2.className = "img-tools";
+  var mb = document.createElement("button"); mb.type = "button"; mb.className = "img-tool img-merge";
+  mb.textContent = "\u21C4 Merge with next";
+  mb.title = "Join this image (left) and the next row's image (right) into one image in this row. The next row's image is removed; no text is changed.";
+  mb.disabled = !(c.image && state.cards[i + 1] && state.cards[i + 1].image);
+  mb.addEventListener("click", function(e){ e.stopPropagation(); mergeWithNext(c.id); });
+  var vb = document.createElement("button"); vb.type = "button"; vb.className = "img-tool"; vb.textContent = "\uD83D\uDD0D"; vb.title = "View this image large";
+  vb.disabled = !c.image;
+  vb.addEventListener("click", function(e){ e.stopPropagation(); viewImage(c.id); });
+  tools2.appendChild(mb); tools2.appendChild(vb); cell.appendChild(tools2);
+  row.addEventListener("dblclick", function(e){
+    var t = e.target && e.target.tagName; if(t === "INPUT" || t === "BUTTON") return;
+    selectCard(c.id, { go: true, toTop: true });
+  });
+  row.appendChild(cell);
+
+  /* text */
+  var txt = document.createElement("input");
+  txt.type = "text"; txt.className = "inline-edit"; txt.value = c.text; txt.placeholder = "type the word here";
+  txt.addEventListener("input", function(){ c.text = txt.value; });
+  txt.addEventListener("change", function(){ c.text = txt.value.trim(); save(); updateStatus(); });
+  txt.addEventListener("focus", function(){ if(state.sel !== c.id) selectCard(c.id, { toTop: Date.now() - lastPtr > 500 }); });
+  txt.addEventListener("keydown", function(e){
+    var W = state.cards;
+    if(e.altKey && e.key === "ArrowUp"){ e.preventDefault(); textUp(i, txt.value); return; }
+    if(e.altKey && e.key === "ArrowDown"){ e.preventDefault(); textDown(i, txt.value); return; }
+    if(e.key === "ArrowUp" && !e.altKey){ e.preventDefault(); focusInput(i - 1); return; }
+    if(e.key === "ArrowDown" && !e.altKey){ e.preventDefault(); focusInput(i + 1); return; }
+    if(e.key === "Enter"){
+      e.preventDefault();
+      var a = txt.selectionStart, b = txt.selectionEnd; if(a == null){ a = b = txt.value.length; }
+      var left = txt.value.slice(0, a).replace(/\s+$/, ""), right = txt.value.slice(b).replace(/^\s+/, "");
+      mutate(null, function(){
+        W[i].text = left;
+        W.push(blank());
+        for(var j = W.length - 1; j > i + 1; j--) W[j].text = W[j - 1].text;
+        W[i + 1].text = right;
+      });
+      focusInput(i + 1, 0);
+    } else if(e.key === "Backspace" && i > 0 && txt.selectionStart === 0 && txt.selectionEnd === 0){
+      e.preventDefault();
+      var joinAt = (W[i - 1].text || "").length, cur = txt.value;
+      mutate(null, function(){
+        W[i - 1].text = W[i - 1].text + cur;
+        for(var m = i; m < W.length - 1; m++) W[m].text = W[m + 1].text;
+        var L = W[W.length - 1]; L.text = "";
+        if(!L.image) W.pop();
+      });
+      focusInput(i - 1, joinAt);
+    } else if((e.key === "Backspace" || e.key === "Delete") && txt.value === ""){
+      e.preventDefault();
+      mutate(null, function(){
+        for(var k = i; k < W.length - 1; k++) W[k].text = W[k + 1].text;
+        var li = W.length - 1; W[li].text = "";
+        if(li !== i && !W[li].image) W.pop();
+      });
+      focusInput(Math.min(i, state.cards.length - 1), 0);
+    }
+  });
+  var wrapT = document.createElement("div"); wrapT.className = "txt-wrap";
+  var up = document.createElement("button"); up.type = "button"; up.className = "txt-arrow"; up.textContent = "\u25B2"; up.disabled = (i === 0);
+  up.title = "Send this text up: it joins the text above, and all text below moves up one box (Alt+Up)";
+  up.addEventListener("click", function(){ textUp(i, txt.value); });
+  var dn = document.createElement("button"); dn.type = "button"; dn.className = "txt-arrow"; dn.textContent = "\u25BC";
+  dn.title = "Send this text down: it goes into the box below, and all text below moves down one box (Alt+Down)";
+  dn.addEventListener("click", function(){ textDown(i, txt.value); });
+  wrapT.appendChild(up); wrapT.appendChild(txt); wrapT.appendChild(dn);
+  row.appendChild(wrapT);
+
+  var del = document.createElement("button");
+  del.className = "btn secondary small"; del.type = "button"; del.textContent = "\u2715";
+  del.title = "Delete this whole card (image and word)";
+  del.addEventListener("click", function(e){
+    e.stopPropagation();
+    var nextId = (state.cards[i + 1] || state.cards[i - 1] || {}).id;
+    mutate("Card deleted.", function(){ state.cards.splice(i, 1); if(!state.cards.length) state.cards.push(blank()); });
+    if(state.sel === c.id) { state.sel = nextId || state.cards[0].id; }
+    selectCard(state.sel, {});
+  });
+  row.appendChild(del);
+
+  row.addEventListener("pointerdown", function(){ if(state.sel !== c.id) selectCard(c.id, {}); else { drawBoxes(); var cc = curCard(); if(cc && cc.rect && cc.src === state.srcId && e_isSlot()) {} } });
+  slot.addEventListener("click", function(){ selectCard(c.id, {}); });
+  return row;
+}
+function e_isSlot(){ return false; }
+
+function renderList(){
+  var list = $("list"), keep = list.scrollTop;
+  list.innerHTML = "";
+  if(!state.cards.length){ list.innerHTML = '<div class="empty-note">Nothing here.</div>'; return; }
+  state.cards.forEach(function(c, i){ list.appendChild(buildRow(c, i)); });
+  var sp = document.createElement("div"); sp.className = "list-spacer"; sp.style.height = Math.max(0, list.clientHeight - 120) + "px"; list.appendChild(sp);
+  list.scrollTop = keep;
+  var withImg = state.cards.filter(function(c){ return c.image; }).length;
+  $("count").textContent = "(" + state.cards.length + " cards, " + withImg + " with image)";
+  applySearch();
+}
+function applySearch(){
+  var q = $("search").value.trim().toLowerCase(), n = 0, first = null;
+  $("list").querySelectorAll(".word-row").forEach(function(r, i){
+    var c = state.cards[i];
+    var hit = !!q && c && (c.text || "").toLowerCase().indexOf(q) > -1;
+    r.classList.toggle("match", hit);
+    if(hit){ n++; if(!first) first = r; }
+  });
+  $("searchStatus").textContent = q ? (n + " matching row" + (n === 1 ? "" : "s")) : "";
+  return first;
+}
+$("search").addEventListener("input", function(){ var f = applySearch(); if(f) f.scrollIntoView({ block: "nearest" }); });
+
+/* size buttons */
+function setScale(s){
+  state.scale = Math.max(0.55, Math.min(2.2, Math.round(s * 100) / 100));
+  $("app").style.setProperty("--ed-scale", state.scale);
+  save();
+}
+$("smaller").addEventListener("click", function(){ setScale(state.scale - 0.15); });
+$("bigger").addEventListener("click", function(){ setScale(state.scale + 0.15); });
+
+/* paste words */
+$("wordsBtn").addEventListener("click", function(){
+  openModal("Add words", "One word (or phrase) per line. They fill the cards that have no word yet, in order; the rest become new cards at the end.<br><textarea id=\"wordsTa\" rows=\"9\" style=\"width:100%;margin-top:8px;font:inherit;font-size:14px;padding:8px;border-radius:10px;border:1px solid var(--border-strong);background:var(--surface-alt);color:var(--text);box-sizing:border-box\"></textarea>", [
+    { label: "Add words", fn: function(){
+      var lines = ($("wordsTa").value || "").split(/\r?\n/).map(function(t){ return t.trim(); }).filter(Boolean);
+      if(!lines.length){ toast("Nothing to add."); return; }
+      var firstNew = null;
+      mutate(lines.length + " word" + (lines.length === 1 ? "" : "s") + " added.", function(){
+        var k = 0;
+        state.cards.forEach(function(c){ if(k < lines.length && !(c.text || "").trim()){ c.text = lines[k++]; if(!firstNew) firstNew = c.id; } });
+        while(k < lines.length){ var b = blank(); b.text = lines[k++]; state.cards.push(b); if(!firstNew) firstNew = b.id; }
+        state.sel = firstNew;
+      });
+    } },
+    { label: "Cancel", secondary: true }
+  ]);
+  setTimeout(function(){ var t = $("wordsTa"); if(t) t.focus(); }, 50);
+});
+
+/* reset */
+$("resetBtn").addEventListener("click", function(){
+  if(APP){
+    if(!confirm("Clear everything and start a new, empty project? All cards and page images in this app will be removed and this cannot be undone. Download first if you need your work.")) return;
+    history = []; PRE = null;
+    state.sources = [{ id: "s0", name: "(no page image yet)", url: placeholderUrl(), placeholder: true }];
+    state.cards = [{ id: uid(), text: "", image: null, rect: null, src: "s0" }]; state.srcId = "s0"; state.sel = state.cards[0].id;
+    save(); refreshSrcSel(); renderList(); showSource("s0", function(){ applyZoom(fitZoom()); stage.scrollTo(0, 0); selectCard(state.sel, {}); });
+    toast("New empty project.");
+    return;
+  }
+  if(!confirm("Go back to the original cards? Your edits will be removed (you can still press Undo).")) return;
+  mutate("Reset to the original cards.", function(){ state.cards = clone(defaultCards); state.sel = state.cards[0].id; });
+  showSource("s0", function(){ selectCard(state.sel, {}); });
+});
+
+/* ============================================================
+   Export: zip with strokes + words.txt
+   ============================================================ */
+var CRC = (function(){ var t = new Uint32Array(256); for(var n = 0; n < 256; n++){ var c = n; for(var k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1); t[n] = c >>> 0; } return t; })();
+function crc32(b){ var c = 0xFFFFFFFF; for(var i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function dataUrlBytes(u){ var s = atob(u.split(",")[1]), b = new Uint8Array(s.length); for(var i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return b; }
+function makeZip(files){
+  var enc = new TextEncoder(), parts = [], central = [], off = 0;
+  var d = new Date();
+  var dt = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+  var tm = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1);
+  files.forEach(function(f){
+    var nm = enc.encode(f.name), crc = crc32(f.data), sz = f.data.length;
+    var h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true);
+    h.setUint16(10, tm, true); h.setUint16(12, dt, true); h.setUint32(14, crc, true); h.setUint32(18, sz, true); h.setUint32(22, sz, true);
+    h.setUint16(26, nm.length, true); h.setUint16(28, 0, true);
+    parts.push(new Uint8Array(h.buffer), nm, f.data);
+    var ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true); ch.setUint16(10, 0, true);
+    ch.setUint16(12, tm, true); ch.setUint16(14, dt, true); ch.setUint32(16, crc, true); ch.setUint32(20, sz, true); ch.setUint32(24, sz, true);
+    ch.setUint16(28, nm.length, true); ch.setUint32(42, off, true);
+    central.push(new Uint8Array(ch.buffer), nm);
+    off += 30 + nm.length + sz;
+  });
+  var cs = 0; central.forEach(function(p){ cs += p.length; });
+  var e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, cs, true); e.setUint32(16, off, true);
+  return new Blob(parts.concat(central, [new Uint8Array(e.buffer)]), { type: "application/zip" });
+}
+$("exportBtn").addEventListener("click", function(){
+  var files = [], enc = new TextEncoder(), pad = function(n){ return ("000" + n).slice(-3); };
+  state.cards.forEach(function(c, i){
+    if(c.image) files.push({ name: NAME + "/" + pad(i + 1) + ".png", data: dataUrlBytes(c.image) });
+  });
+  var words = state.cards.map(function(c){ return (c.text || "").trim(); });
+  while(words.length && !words[words.length - 1]) words.pop();
+  files.push({ name: NAME + "/words.txt", data: enc.encode(words.join("\n") + "\n") });
+  var blob = makeZip(files), a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = NAME + "-strokes.zip";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 4000);
+  toast("Zip downloaded (" + files.length + " files).");
+});
+
+/* ============================================================
+   Modal
+   ============================================================ */
+function openModal(title, bodyHtml, buttons){
+  $("mdlTitle").textContent = title; $("mdlBody").innerHTML = bodyHtml;
+  var bar = $("mdlBtns"); bar.innerHTML = "";
+  buttons.forEach(function(bt){
+    var b = document.createElement("button"); b.type = "button";
+    b.className = "btn" + (bt.secondary ? " secondary" : "");
+    b.innerHTML = bt.label;
+    b.addEventListener("click", function(){ closeModal(); if(bt.fn) bt.fn(); });
+    bar.appendChild(b);
+  });
+  $("mdl").classList.add("open");
+}
+function closeModal(){ $("mdl").classList.remove("open"); }
+$("mdl").addEventListener("click", function(e){ if(e.target === this) closeModal(); });
+document.addEventListener("keydown", function(e){ if(e.key === "Escape") closeModal(); });
+
+/* ============================================================
+   Remove duplicates
+   ============================================================ */
+function normWord(s){ return String(s || "").toLowerCase().replace(/\s+/g, " ").replace(/^[\s,;.:!?]+|[\s,;.:!?]+$/g, ""); }
+function findDuplicates(){
+  var seen = {}, groups = {}, dupIdx = {};
+  state.cards.forEach(function(c, i){
+    var k = normWord(c.text); if(!k) return;
+    if(seen[k] == null){ seen[k] = i; return; }
+    dupIdx[i] = seen[k];
+    (groups[k] = groups[k] || { word: c.text.trim(), n: 1 }).n++;
+  });
+  return { first: seen, dup: dupIdx, groups: groups, count: Object.keys(dupIdx).length };
+}
+$("dupBtn").addEventListener("click", function(){
+  var d = findDuplicates();
+  if(!d.count){ toast("No duplicate words found."); return; }
+  var items = Object.keys(d.groups).map(function(k){ return "<li><b>" + esc(d.groups[k].word) + "</b> \u00d7 " + d.groups[k].n + "</li>"; }).join("");
+  openModal("Remove duplicates", "Found <b>" + d.count + "</b> extra card" + (d.count === 1 ? "" : "s") + " whose word already appears above:<ul>" + items + "</ul><br>The first card of each word stays, with its own image. Every extra copy is removed <b>together with its image</b>.",
+  [
+    { label: "Remove " + d.count + " duplicate card" + (d.count === 1 ? "" : "s"), fn: function(){
+      var n = d.count;
+      mutate(function(){ return n + " duplicate card" + (n === 1 ? "" : "s") + " removed (word and image)."; }, function(){
+        state.cards = state.cards.filter(function(c, i){ return d.dup[i] == null; });
+        if(!state.cards.length) state.cards.push(blank());
+        if(idxOf(state.sel) < 0) state.sel = state.cards[0].id;
+      });
+    } },
+    { label: "Cancel", secondary: true }
+  ]);
+});
+
+/* ============================================================
+   Import HTML
+   ============================================================ */
+function scanBalanced(h, start){
+  var open = h.charAt(start), close = open === "{" ? "}" : "]", depth = 0, i = start, n = h.length;
+  while(i < n){
+    var c = h.charCodeAt(i);
+    if(c === 34){
+      i++;
+      while(true){
+        var q = h.indexOf('"', i); if(q === -1) return -1;
+        var b = q - 1, k = 0; while(b >= i && h.charCodeAt(b) === 92){ k++; b--; }
+        i = q + 1; if(k % 2 === 0) break;
+      }
+      continue;
+    }
+    var ch = h.charAt(i);
+    if(ch === open) depth++; else if(ch === close){ depth--; if(depth === 0) return i; }
+    i++;
+  }
+  return -1;
+}
+function jsonAfter(h, marker, opener){
+  var pos = 0, idx;
+  while((idx = h.indexOf(marker, pos)) !== -1){
+    var s = idx + marker.length;
+    if(h.charAt(s) === opener){
+      var e = scanBalanced(h, s);
+      if(e > -1){ try{ return JSON.parse(h.slice(s, e + 1)); }catch(err){} }
+    }
+    pos = idx + marker.length;
+  }
+  return null;
+}
+function jsonString(h, marker){
+  var idx = h.indexOf(marker + '"'); if(idx === -1) return null;
+  var s = idx + marker.length, i = s + 1;
+  while(true){
+    var q = h.indexOf('"', i); if(q === -1) return null;
+    var b = q - 1, k = 0; while(b > s && h.charCodeAt(b) === 92){ k++; b--; }
+    if(k % 2 === 0){ try{ return JSON.parse(h.slice(s, q + 1)); }catch(e){ return null; } }
+    i = q + 1;
+  }
+}
+function okRect(r){ return r && r.length === 4 && r.every(function(v){ return typeof v === "number"; }) ? r : null; }
+/* returns { cards: [{text, image, rect, srcKey}], sources: [{id, name, url}] } */
+function parseImportedHtml(h){
+  var st = jsonAfter(h, "var EMBEDDED_STATE = ", "{");               // Steno Drill shareable copy / "HTML to import"
+  if(st && st.words && st.words.length){
+    var srcs = jsonAfter(h, "var EDITOR_SOURCES = ", "[") || [];
+    return { sources: srcs, cards: st.words.map(function(w){
+      w = w || {};
+      return { text: String(w.text || "").trim(), image: w.image || null, rect: w.image ? okRect(w.rect) : null, srcKey: w.src || null };
+    }) };
+  }
+  var dc = jsonAfter(h, "var DEFAULT_CARDS = ", "[");                // an editor HTML made by this tool
+  if(dc && dc.length){
+    var du = jsonString(h, "var DEFAULT_SRC = "), dn = jsonString(h, "var PAGE_NAME = ") || "page";
+    return { sources: du ? [{ id: "s0", name: dn, url: du }] : [], cards: dc.map(function(w){
+      return { text: String((w && w.text) || "").trim(), image: (w && w.image) || null, rect: du && w && w.image ? okRect(w.rect) : null, srcKey: "s0" };
+    }) };
+  }
+  var doc = new DOMParser().parseFromString(h, "text/html");          // any other page: its text blocks and its pictures
+  var lines = [], imgs = [];
+  doc.body.querySelectorAll("p, li, h1, h2, h3, h4, h5, h6, td, th, blockquote, figcaption, dd, dt").forEach(function(el){
+    var tx = (el.textContent || "").replace(/\s+/g, " ").trim(); if(tx) lines.push(tx);
+  });
+  doc.body.querySelectorAll("img").forEach(function(im){ var s = im.getAttribute("src"); if(s) imgs.push(s); });
+  var n = Math.max(lines.length, imgs.length), cards = [];
+  for(var i = 0; i < n; i++) cards.push({ text: lines[i] || "", image: imgs[i] || null, rect: null, srcKey: null });
+  return { sources: [], cards: cards };
+}
+function readFileText(f){ return new Promise(function(res, rej){ var r = new FileReader(); r.onload = function(){ res(r.result); }; r.onerror = rej; r.readAsText(f); }); }
+
+$("importBtn").addEventListener("click", function(){ $("importFile").click(); });
+$("importFile").addEventListener("change", function(){
+  var files = Array.prototype.slice.call(this.files || []); this.value = "";
+  if(!files.length) return;
+  toast("Reading\u2026");
+  var all = [], names = [], srcs = [];
+  files.reduce(function(chain, f, fi){
+    return chain.then(function(){ return readFileText(f).then(function(tx){
+      var r = parseImportedHtml(tx); names.push(f.name);
+      r.sources.forEach(function(s){ srcs.push({ key: fi + ":" + s.id, name: s.name, url: s.url }); });
+      r.cards.forEach(function(c){ c.srcKey = c.srcKey ? fi + ":" + c.srcKey : null; all.push(c); });
+    }, function(){ names.push(f.name + " (could not be read)"); }); });
+  }, Promise.resolve()).then(function(){
+    var imgs = all.filter(function(c){ return c.image; });
+    var txts = all.filter(function(c){ return (c.text || "").trim(); }).map(function(c){ return c.text.trim(); });
+    if(!imgs.length && !txts.length){ toast("No pictures or words found in that file."); return; }
+    askImport(names, all, imgs, txts, srcs);
+  });
+});
+/* bring the page images of an imported file into this editor (reusing a page it already has) */
+function mapSources(srcs, cards){
+  var need = {}; cards.forEach(function(c){ if(c.rect && c.srcKey) need[c.srcKey] = 1; });
+  var map = {};
+  srcs.forEach(function(s){
+    if(!need[s.key] || !s.url) return;
+    if(s.url === DEFAULT_SRC){ map[s.key] = "s0"; return; }
+    for(var i = 0; i < state.sources.length; i++) if(state.sources[i].url === s.url){ map[s.key] = state.sources[i].id; return; }
+    var ns = { id: "s" + uid(), name: (s.name || "page").slice(0, 28), url: s.url };
+    state.sources.push(ns); map[s.key] = ns.id;
+  });
+  dropPlaceholder();
+  refreshSrcSel();
+  return map;
+}
+function askImport(names, all, imgs, txts, srcs){
+  var emptyImg = state.cards.filter(function(c){ return !c.image; }).length;
+  var emptyTxt = state.cards.filter(function(c){ return !(c.text || "").trim(); }).length;
+  var withPage = imgs.filter(function(c){ return c.rect && c.srcKey; }).length;
+  var body = "<b>" + esc(names.join(", ")) + "</b><br>Found <b>" + imgs.length + "</b> image" + (imgs.length === 1 ? "" : "s") + " and <b>" + txts.length + "</b> word" + (txts.length === 1 ? "" : "s") + "." +
+    (withPage ? "<br><b>" + withPage + "</b> image" + (withPage === 1 ? "" : "s") + " come with their page position, so you can see and re-cut them here." : "") + "<br>" +
+    "This editor has <b>" + emptyImg + "</b> row" + (emptyImg === 1 ? "" : "s") + " without an image and <b>" + emptyTxt + "</b> without a word.";
+  openModal("Import HTML", body, [
+    { label: "Fill the empty slots<small>Images go into rows that have no image, words into rows that have no word, in order. Anything left over becomes new cards at the end.</small>", fn: function(){ doFill(imgs, txts, srcs); } },
+    { label: "Add as new cards at the end<small>Every imported card is added below as it is. Nothing here is changed.</small>", secondary: true, fn: function(){ doAppend(all, srcs); } },
+    { label: "Cancel", secondary: true }
+  ]);
+}
+function doFill(imgs, txts, srcs){
+  var map = mapSources(srcs, imgs), stat = { i: 0, t: 0, n: 0 };
+  function put(c, o){ c.image = o.image; var s = o.rect && o.srcKey ? map[o.srcKey] : null; c.rect = s ? o.rect : null; if(s) c.src = s; }
+  mutate(function(){
+    return "Imported: " + stat.i + " image" + (stat.i === 1 ? "" : "s") + " and " + stat.t + " word" + (stat.t === 1 ? "" : "s") + " placed" + (stat.n ? ", " + stat.n + " new card" + (stat.n === 1 ? "" : "s") + " added" : "") + ".";
+  }, function(){
+    var W = state.cards, ii = 0, ti = 0;
+    W.forEach(function(c){
+      if(!c.image && ii < imgs.length){ put(c, imgs[ii++]); }
+      if(!(c.text || "").trim() && ti < txts.length){ c.text = txts[ti++]; }
+    });
+    while(W.length && empty(W[W.length - 1]) && (ii < imgs.length || ti < txts.length)){
+      var L = W[W.length - 1];
+      if(ii < imgs.length) put(L, imgs[ii++]);
+      if(ti < txts.length) L.text = txts[ti++];
+    }
+    while(ii < imgs.length || ti < txts.length){
+      var c = blank();
+      if(ii < imgs.length) put(c, imgs[ii++]);
+      if(ti < txts.length) c.text = txts[ti++];
+      W.push(c); stat.n++;
+    }
+    stat.i = ii; stat.t = ti;
+  });
+}
+function doAppend(all, srcs){
+  var add = all.filter(function(c){ return c.image || (c.text || "").trim(); });
+  var map = mapSources(srcs, add);
+  mutate(function(){ return add.length + " card" + (add.length === 1 ? "" : "s") + " added at the end."; }, function(){
+    var W = state.cards;
+    while(W.length > 1 && empty(W[W.length - 1])) W.pop();
+    add.forEach(function(c){
+      var b = blank(); b.image = c.image || null; b.text = (c.text || "").trim();
+      var s = c.image && c.rect && c.srcKey ? map[c.srcKey] : null;
+      if(s){ b.rect = c.rect; b.src = s; }
+      W.push(b);
+    });
+  });
+}
+
+/* One small HTML file the Steno Drill app can import: var EMBEDDED_STATE = {name, kind, words:[{id,text,image,audio}]}.
+   With the page: each word also carries rect + src, and var EDITOR_SOURCES holds the page image(s), so this editor can show and re-cut the strokes. */
+function buildImportHtml(withPage){
+  var used = {};
+  var words = state.cards.filter(function(c){ return c.image || (c.text || "").trim(); }).map(function(c){
+    var o = { id: uid(), text: (c.text || "").trim(), image: c.image || null, audio: null };
+    if(withPage && c.image && c.rect){ o.rect = c.rect; o.src = c.src; used[c.src] = 1; }
+    return o;
+  });
+  if(!words.length) return null;
+  var srcs = [];
+  if(withPage) state.sources.forEach(function(s){ if(used[s.id]) srcs.push({ id: s.id, name: s.name, url: s.url }); });
+  var json = JSON.stringify({ name: NAME, kind: "steno", words: words }).replace(/</g, "\\u003c");
+  var sjson = srcs.length ? "var EDITOR_SOURCES = " + JSON.stringify(srcs).replace(/</g, "\\u003c") + ";\n" : "";
+  var css = "body{font-family:system-ui,sans-serif;margin:0;padding:18px;background:#f4f5fa;color:#181a22}h1{font-size:18px;margin:0 0 4px}.n{color:#6c7080;font-size:13px;margin:0 0 14px}#g{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}.c{background:#fff;border:1px solid #e4e6f0;border-radius:10px;padding:8px}.c img{width:100%;height:110px;object-fit:contain;display:block;background:#fff}.c p{margin:6px 0 0;font-size:15px}";
+  var run = "(function(){var g=document.getElementById('g');EMBEDDED_STATE.words.forEach(function(w,i){var d=document.createElement('div');d.className='c';if(w.image){var im=new Image();im.src=w.image;d.appendChild(im);}var p=document.createElement('p');p.textContent=(i+1)+'. '+w.text;d.appendChild(p);g.appendChild(d);});})();";
+  var note = "Import this file in the Steno Drill app (Library, Import HTML file) or in the Strokes Editor (Import HTML)." + (srcs.length ? " It also carries the page image, so the strokes can be re-cut in the editor." : "");
+  return "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>" + esc(NAME) + " strokes and words</title><style>" + css + "</style></head><body><h1>" + esc(NAME) + " (" + words.length + " cards)</h1><p class=\"n\">" + note + "</p><div id=\"g\"></div><script>\nvar EMBEDDED_STATE = " + json + ";\n" + sjson + run + "\n<\/script></body></html>";
+}
+function downloadImport(withPage){
+  var html = buildImportHtml(withPage);
+  if(!html){ toast("Nothing to export yet."); return; }
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([html], { type: "text/html" })); a.download = NAME + " import.html";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 4000);
+  toast("HTML downloaded (" + (html.length / 1e6).toFixed(1) + " MB).");
+}
+$("importHtmlBtn").addEventListener("click", function(){
+  if(!state.cards.some(function(c){ return c.image || (c.text || "").trim(); })){ toast("Nothing to export yet."); return; }
+  if(!state.cards.some(function(c){ return c.image && c.rect; })){ downloadImport(false); return; }
+  openModal("HTML to import", "Choose what the file should carry.", [
+    { label: "With the page image (editable)<small>Strokes, words and the page they were cut from. After importing, you can see where each stroke was cut and re-cut it. Bigger file.</small>", fn: function(){ downloadImport(true); } },
+    { label: "Strokes and words only<small>Small file. Imported strokes cannot show their page position.</small>", secondary: true, fn: function(){ downloadImport(false); } },
+    { label: "Cancel", secondary: true }
+  ]);
+});
+
+/* global keys: Ctrl+Z (outside text boxes), up/down to move the selected card */
+/* N = the page goes to the left-most side, same zoom, and a little further down (next line); Shift+N goes back up */
+function nextLine(dir){
+  var step = Math.round(stage.clientHeight * state.nStep / 100) * dir;
+  var l0 = stage.scrollLeft, t0 = stage.scrollTop;
+  var maxT = stage.scrollHeight - stage.clientHeight;
+  var t = Math.max(0, Math.min(maxT, t0 + step));
+  if(l0 < 1 && Math.abs(t - t0) < 1){ toast(dir > 0 ? "End of the page." : "Top of the page."); return; }
+  stage.scrollTo({ left: 0, top: t, behavior: "smooth" });
+}
+document.addEventListener("keydown", function(e){
+  var tag = (e.target && e.target.tagName) || "";
+  if(e.altKey && !e.ctrlKey && !e.metaKey && (e.key === "n" || e.key === "N")){ e.preventDefault(); nextLine(e.shiftKey ? -1 : 1); return; }
+  if(tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return;
+  if((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z"){ e.preventDefault(); undo(); return; }
+  if(!e.ctrlKey && !e.metaKey && !e.altKey && (e.key === "n" || e.key === "N")){ e.preventDefault(); nextLine(e.shiftKey ? -1 : 1); return; }
+  if(e.key === "ArrowDown" || e.key === "ArrowUp"){
+    var i = idxOf(state.sel), j = i + (e.key === "ArrowDown" ? 1 : -1);
+    if(i > -1 && state.cards[j]){ e.preventDefault(); selectCard(state.cards[j].id, { fromView: true }); }
+  }
+});
+window.addEventListener("resize", function(){ if(zoom < fitZoom()) applyZoom(fitZoom()); });
+
+/* ---------- start ---------- */
+function start(){
+load();
+setScale(state.scale || 1);
+showFz();
+$("placeX").value = state.placeX; $("placeY").value = state.placeY; $("placeN").value = state.nStep;
+showBring();
+refreshSrcSel();
+state.sel = state.cards[0] && state.cards[0].id;
+renderList();
+var first = state.cards[0];
+zoom = 0.1;
+showSource(first && first.src || "s0", function(){
+  applyZoom(fitZoom()); stage.scrollTo(0, 0);   /* open at the top-left of the page */
+  if(first) selectCard(first.id, {});
+});
+}
+if(APP){
+  try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(e){}
+  idbOpen(function(){ idbGet(function(d){ PRE = d; start(); }); });
+} else { start(); }
+})();
+</script>
+<script>if("serviceWorker" in navigator && location.protocol.indexOf("http") === 0){ window.addEventListener("load", function(){ navigator.serviceWorker.register("sw.js").catch(function(){}); }); }</script>
+</body>
+</html>
