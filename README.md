@@ -21,9 +21,9 @@ After the first visit it also opens with no internet.
 
 ## Using it
 
-1. **+ Page image** (or drop a photo on the page area) to load a shorthand page.
+1. **+ Page image**, **📋 Paste** (or press **Ctrl+V** after copying a picture), or drop a photo on the page area, to load a shorthand page.
 2. **＋ Words** and paste your words, one per line.
-3. Select a card, then **drag on the page** to cut its stroke. Double-click a card to jump to where it was cut.
+3. Select a card, then **drag on the page** to cut its stroke. With **next card after drag** on (in ⚙), the next card is selected after each cut, and an empty card is added automatically after the last one. Double-click a card to jump to where it was cut.
 4. **⬇ Download zip** or **⬇ HTML to import** to get your strokes and words out.
 5. **📄 Import HTML** brings in files made earlier by the Strokes Editor skill.
 
@@ -33,4 +33,4 @@ After the first visit it also opens with no internet.
 
 - Your cards and page images are saved **in this browser on this device only** (not on GitHub). Use **Download zip** or **HTML to import** as your backup, and to move work to another device.
 - Clearing the browser's site data, or **↺ Reset**, removes the saved work.
-- To update the app later: upload the new `index.html` to the repository (Add file → Upload files, same name replaces it), and change `VERSION` in `sw.js` (for example `strokes-editor-v6`) so installed copies refresh.
+- To update the app later: upload the new `index.html` to the repository (Add file → Upload files, same name replaces it), and change `VERSION` in `sw.js` (for example `strokes-editor-v7`) so installed copies refresh.

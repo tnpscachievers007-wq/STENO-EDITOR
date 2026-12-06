@@ -184,6 +184,7 @@
         <button class="btn secondary small on" id="bringBtn" title="ON: click inside a box on the page and that box's image goes to the row BELOW the selected row (the images in between shift, text never moves) and that row becomes selected, so the next click fills the row after it. When several boxes overlap, the box whose centre is nearest to your click is used. OFF: a click just selects that card.">⤴ Bring card here</button>
         <button class="btn secondary small" id="panBtn" title="Drag to move the page instead of selecting (touch screens)">✋ Pan</button>
         <select id="srcSel" title="Source image"></select>
+        <button class="btn secondary small" id="pasteBtn" title="Paste a copied picture as a new page (or press Ctrl+V anywhere)">📋 Paste</button>
         <button class="btn secondary small" id="addSrc" title="Add another page image">＋ Page image</button>
         <button class="btn secondary small" id="setBtn" title="More settings: card zoom, where boxes are placed, N key step, upscale, display options">⚙</button>
         <input type="file" id="srcFile" accept="image/*" style="display:none">
@@ -241,7 +242,7 @@ function placeholderUrl(){
   var c = document.createElement("canvas"); c.width = 1200; c.height = 1500;
   var x = c.getContext("2d"); x.fillStyle = "#ffffff"; x.fillRect(0, 0, 1200, 1500);
   x.fillStyle = "#b4b8cc"; x.textAlign = "center"; x.font = "bold 58px system-ui, sans-serif"; x.fillText("No page image yet", 600, 640);
-  x.font = "40px system-ui, sans-serif"; x.fillText("Tap  + Page image  or drop a photo here", 600, 725);
+  x.font = "40px system-ui, sans-serif"; x.fillText("+ Page image, Paste (Ctrl+V) or drop a photo here", 600, 725);
   return c.toDataURL("image/png");
 }
 function dropPlaceholder(){
@@ -447,7 +448,7 @@ function drawBoxes(){
 }
 function updateStatus(){
   var c = curCard(), i = idxOf(state.sel), el = $("vstatus");
-  if(srcById(state.srcId).placeholder){ el.innerHTML = "Start here: <b>+ Page image</b> (or drop a photo on this area), then <b>＋ Words</b> to paste your words, then select a card and <b>drag on the page</b> to cut its stroke."; return; }
+  if(srcById(state.srcId).placeholder){ el.innerHTML = "Start here: <b>+ Page image</b>, <b>Paste</b> (Ctrl+V) or drop a photo on this area, then <b>＋ Words</b> to paste your words, then select a card and <b>drag on the page</b> to cut its stroke."; return; }
   if(!c){ el.innerHTML = "Select a card on the right, then <b>drag on the page</b> to cut its image."; return; }
   var info = "";
   if(c.rect && c.src === state.srcId){
@@ -582,7 +583,7 @@ ov.addEventListener("pointerup", function(e){ endDrag(e, false); });
 ov.addEventListener("pointercancel", function(e){ endDrag(e, true); });
 
 function assignCrop(x0, y0, x1, y1){
-  if(srcById(state.srcId).placeholder){ toast("Add a page image first (+ Page image, or drop a photo on the page area)."); return; }
+  if(srcById(state.srcId).placeholder){ toast("Add a page image first (+ Page image, Ctrl+V to paste, or drop a photo on the page area)."); return; }
   var c = curCard();
   if(!c){ toast("Click a card on the right first, then drag."); return; }
   var cv = document.createElement("canvas");
@@ -590,12 +591,17 @@ function assignCrop(x0, y0, x1, y1){
   cv.getContext("2d").drawImage(srcCanvas, x0, y0, x1 - x0, y1 - y0, 0, 0, x1 - x0, y1 - y0);
   var url = cv.toDataURL("image/png");
   var id = c.id, idx = idxOf(id);
+  var newId = null;
   mutate("Card " + (idx + 1) + " image replaced.", function(){
     c.image = url; c.rect = [x0, y0, x1, y1]; c.src = state.srcId;
+    if($("nextChk").checked && idx === state.cards.length - 1){          /* no card after this one: add an empty one and select it */
+      var nb = blank(); state.cards.push(nb); newId = nb.id; state.sel = nb.id;
+    }
   });
   flashRow(id);
+  if(newId) rowToTop(newId);
   focusRect([x0, y0, x1, y1], undefined, true);   /* the box you just drew goes to the Place at spot too (zoom stays) */
-  if($("nextChk").checked && idx < state.cards.length - 1){
+  if(!newId && $("nextChk").checked && idx < state.cards.length - 1){
     selectCard(state.cards[idx + 1].id, { fromView: true });
   }
 }
@@ -667,6 +673,26 @@ function addSourceFile(file){
   };
   fr.readAsDataURL(file);
 }
+/* paste a page image: Ctrl+V anywhere (text pasted into a box is left alone), or the Paste button */
+var pasteN = 0;
+function addPasted(blob){ pasteN++; addSourceFile(new File([blob], "pasted page " + pasteN + ".png", { type: blob.type || "image/png" })); }
+document.addEventListener("paste", function(e){
+  var items = (e.clipboardData && e.clipboardData.items) || [];
+  for(var i = 0; i < items.length; i++){
+    if(items[i].kind === "file" && /^image\//.test(items[i].type)){ var f = items[i].getAsFile(); if(f){ e.preventDefault(); addPasted(f); return; } }
+  }
+});
+$("pasteBtn").addEventListener("click", function(){
+  if(!navigator.clipboard || !navigator.clipboard.read){ toast("This browser cannot paste with a button. Press Ctrl+V (or long-press and Paste) on this page."); return; }
+  navigator.clipboard.read().then(function(list){
+    for(var i = 0; i < list.length; i++){
+      for(var j = 0; j < list[i].types.length; j++){
+        if(/^image\//.test(list[i].types[j])){ list[i].getType(list[i].types[j]).then(addPasted); return; }
+      }
+    }
+    toast("No image on the clipboard. Copy a picture first.");
+  }).catch(function(){ toast("Could not read the clipboard. Allow it, or press Ctrl+V on this page."); });
+});
 $("srcFile").addEventListener("change", function(){ addSourceFile(this.files[0]); this.value = ""; });
 ["dragover", "dragenter"].forEach(function(n){ $("left").addEventListener(n, function(e){ e.preventDefault(); }); });
 $("left").addEventListener("drop", function(e){ e.preventDefault(); var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if(f) addSourceFile(f); });
