@@ -1,6 +1,6 @@
 /* Strokes Editor service worker: makes the app work offline.
    When you upload a new index.html, change VERSION below so phones pick up the update. */
-var VERSION = "strokes-editor-v6";
+var VERSION = "strokes-editor-v9";
 var FILES = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png"];
 
 self.addEventListener("install", function(e){
