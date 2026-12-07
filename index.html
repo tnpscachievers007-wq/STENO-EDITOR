@@ -200,6 +200,7 @@
 <div id="app">
   <div class="topbar">
     <div class="ttl">✏️ Stroke cards editor <span id="count"></span></div>
+    <button class="btn secondary small" id="refreshBtn" title="Reload the app (it fetches the latest version when you are online). Your work is saved first.">↻ Refresh</button>
     <button class="btn small" id="mobBtn" title="Mobile mode: full-screen landscape page with the current card on top, Merge / Split / Join buttons, two-finger zoom and double-tap undo">📱 Mobile</button>
     <div class="grp">
       <button class="btn secondary small" id="smaller" title="Smaller rows">A−</button>
@@ -228,7 +229,7 @@
         <button type="button" class="mbb" id="mbPrev" title="Previous card">◀</button>
         <button type="button" class="mbb" id="mbNext" title="Next card">▶</button>
         <button type="button" class="mbb" id="mbLine" title="Next line: page to the left-most side, a little further down">⇤↓</button>
-        <button type="button" class="mbb" id="mbUndo" title="Undo (or double-tap the page)">↶</button>
+        <button type="button" class="mbb" id="mbUndo" title="Undo">↶</button>
         <button type="button" class="mbb" id="mbTxtBtn" title="Open the text editor full screen">Text</button>
         <button type="button" class="mbb" id="mbMore" title="All the other tools">⋯</button>
         <button type="button" class="mbb exit" id="mbExit" title="Leave mobile mode">✕ Exit</button>
@@ -242,6 +243,7 @@
         </div>
       </div>
       <div class="vbar">
+        <button class="btn secondary small" id="addSrc" title="Add another page image">＋ Page image</button>
         <button class="btn secondary small" id="zOut" title="Zoom out">−</button>
         <button class="btn secondary small" id="zIn" title="Zoom in">+</button>
         <button class="btn secondary small" id="zFit" title="Show the whole page">Fit</button>
@@ -250,7 +252,6 @@
         <button class="btn secondary small" id="panBtn" title="Drag to move the page instead of selecting (touch screens)">✋ Pan</button>
         <select id="srcSel" title="Source image"></select>
         <button class="btn secondary small" id="pasteBtn" title="Paste a copied picture as a new page (or press Ctrl+V anywhere)">📋 Paste</button>
-        <button class="btn secondary small" id="addSrc" title="Add another page image">＋ Page image</button>
         <button class="btn secondary small" id="setBtn" title="More settings: card zoom, where boxes are placed, N key step, upscale, display options">⚙</button>
         <input type="file" id="srcFile" accept="image/*" style="display:none">
       </div>
@@ -258,6 +259,7 @@
         <label title="Zoom used when you double-click a card. Leave empty for Auto. Type a percent (e.g. 60), or zoom the page how you like and press Use current."><span>Card zoom</span><input type="number" id="fzIn" min="5" max="400" step="5" placeholder="Auto" style="width:64px;font:inherit;font-size:12px;padding:5px 6px;border-radius:var(--radius-sm);border:1px solid var(--border-strong);background:var(--surface-alt);color:var(--text)"><span>%</span></label>
         <button class="btn secondary small" id="fzUse" title="Make the page's current zoom the default when you click a card">Use current</button>
         <label title="Where a box is shown when you double-click a card or click a box on the page. X = % of the frame width from the left, Y = % of the frame height from the top. 12.5 and 50 = the centre of the left-most of four vertical parts."><span>Place at X</span><input type="number" id="placeX" min="0" max="100" step="0.5" style="width:56px;font:inherit;font-size:12px;padding:5px 6px;border-radius:9px;border:1px solid var(--border-strong);background:var(--surface-alt);color:var(--text);"><span>% Y</span><input type="number" id="placeY" min="0" max="100" step="0.5" style="width:56px;font:inherit;font-size:12px;padding:5px 6px;border-radius:9px;border:1px solid var(--border-strong);background:var(--surface-alt);color:var(--text);"><span>%</span></label>
+        <label title="Mobile view: the RIGHT edge of the box is put on this line, as % of the frame width (50 = exactly the middle of the frame). Y = the centre of the box, % from the top."><span>Mobile: right edge X</span><input type="number" id="mobXIn" min="0" max="100" step="0.5" style="width:56px;font:inherit;font-size:12px;padding:5px 6px;border-radius:9px;border:1px solid var(--border-strong);background:var(--surface-alt);color:var(--text);"><span>% Y</span><input type="number" id="mobYIn" min="0" max="100" step="0.5" style="width:56px;font:inherit;font-size:12px;padding:5px 6px;border-radius:9px;border:1px solid var(--border-strong);background:var(--surface-alt);color:var(--text);"><span>%</span></label>
         <label title="Key N or Space (or Alt+N inside a text box): the page goes to the left-most side with the SAME zoom and moves a little further down the page (the next line). The number is how far, in % of the page frame height. Shift+N moves back up a line."><span>N: left + down</span><input type="number" id="placeN" min="1" max="100" step="1" style="width:50px;font:inherit;font-size:12px;padding:5px 6px;border-radius:9px;border:1px solid var(--border-strong);background:var(--surface-alt);color:var(--text);"><span>%</span></label>
         <button class="btn secondary small" id="fzAuto" title="Back to automatic card zoom">Auto</button>
         <select id="upSel" title="Enlarge new page images so crops stay sharp"><option value="4">upscale ×4</option><option value="2">upscale ×2</option><option value="1">no upscale</option></select>
@@ -277,7 +279,7 @@
         <span class="mt-title">Text editor</span>
         <button type="button" class="mbb exit" id="mtExit">✕ Exit</button>
       </div>
-      <div class="ed-tips"><b>Click a card</b> to select it (the page stays where it is) &nbsp;·&nbsp; <b>double-click a card</b> to jump to where it was cut &nbsp;·&nbsp; <b>drag on the page</b> to replace its image &nbsp;·&nbsp; <b>click a box on the page</b> to put that image in the row below the selected row and show it at the Place at spot &nbsp;·&nbsp; <b>⇄ Merge with next</b> puts this image on the left and the next row's image on the right &nbsp;·&nbsp; <b>mouse wheel</b> on the page zooms &nbsp;·&nbsp; <b>right-click drag</b> on the page moves it (hand) &nbsp;·&nbsp; <b>↑ / ↓</b> move between rows &nbsp;·&nbsp; <b>N</b> or <b>Space</b> page to the left-most side, same zoom, a little further down (Alt+N inside a text box; Shift goes back up) &nbsp;·&nbsp; <b>Ctrl+drag</b> on the page: the 1st image goes to the card, the 2nd Ctrl+drag merges into it on the right &nbsp;·&nbsp; <b>Alt+↑ / Alt+↓</b> join text up / down &nbsp;·&nbsp; <b>Enter</b> split at cursor &nbsp;·&nbsp; <b>Backspace</b> at start joins up &nbsp;·&nbsp; <b>Ctrl+Z</b> undo</div>
+      <div class="ed-tips"><b>Click a card</b> to select it (the page stays where it is) &nbsp;·&nbsp; <b>double-click a card</b> to jump to where it was cut &nbsp;·&nbsp; <b>drag on the page</b> to replace its image &nbsp;·&nbsp; <b>click a box on the page</b> to put that image in the row below the selected row and show it at the Place at spot &nbsp;·&nbsp; <b>⇄ Merge with next</b> puts this image on the left and the next row's image on the right &nbsp;·&nbsp; <b>mouse wheel</b> on the page zooms &nbsp;·&nbsp; <b>right-click drag</b> on the page moves it (hand) &nbsp;·&nbsp; <b>↑ / ↓</b> move between rows &nbsp;·&nbsp; <b>N</b> or <b>Space</b> page to the left-most side, same zoom, a little further down (Alt+N inside a text box; Shift goes back up) &nbsp;·&nbsp; <b>Mobile view</b>: triple-tap the page switches between moving the page with one finger and cutting boxes &nbsp;·&nbsp; <b>Ctrl+drag</b> on the page: the 1st image goes to the card, the 2nd Ctrl+drag merges into it on the right &nbsp;·&nbsp; <b>Alt+↑ / Alt+↓</b> join text up / down &nbsp;·&nbsp; <b>Enter</b> split at cursor &nbsp;·&nbsp; <b>Backspace</b> at start joins up &nbsp;·&nbsp; <b>Ctrl+Z</b> undo</div>
       <input type="text" id="search" placeholder="Search words… (matching rows get a red outline)">
       <div class="status-text" id="searchStatus"></div>
       <div class="word-list" id="list"></div>
@@ -304,7 +306,7 @@ function uid(){ return Math.random().toString(36).slice(2, 9) + Date.now().toStr
 function $(id){ return document.getElementById(id); }
 function clone(a){ return a.map(function(c){ return Object.assign({}, c, { rect: c.rect ? c.rect.slice() : null }); }); }
 
-var state = { cards: [], sources: [], sel: null, srcId: "s0", scale: 1, focusZoom: 0, bring: true, ctrlCard: null, placeX: 12.5, placeY: 50, nStep: 20 };
+var state = { cards: [], sources: [], sel: null, srcId: "s0", scale: 1, focusZoom: 0, bring: true, ctrlCard: null, placeX: 12.5, placeY: 50, nStep: 20, mobX: 50, mobY: 50 };
 var history = [];
 var defaultCards = DEFAULT_CARDS.map(function(c){ return { id: uid(), text: c.text, image: c.image, rect: c.rect, src: "s0" }; });
 
@@ -340,7 +342,7 @@ function idbGet(cb){
 function idbWrite(){
   if(!idbDb) return;
   try{
-    var data = { cards: state.cards, sources: state.sources.filter(function(s){ return !s.placeholder; }), scale: state.scale, focusZoom: state.focusZoom, bring: state.bring, placeX: state.placeX, placeY: state.placeY, nStep: state.nStep };
+    var data = { cards: state.cards, sources: state.sources.filter(function(s){ return !s.placeholder; }), scale: state.scale, focusZoom: state.focusZoom, bring: state.bring, placeX: state.placeX, placeY: state.placeY, nStep: state.nStep, mobX: state.mobX, mobY: state.mobY, fileName: NAME };
     var tx = idbDb.transaction("kv", "readwrite"); tx.objectStore("kv").put(data, "state");
     tx.onerror = function(){ if(!warned){ warned = true; toast("Could not save in this browser. Download the zip to keep your work."); } };
   }catch(e){}
@@ -352,7 +354,7 @@ function save(){
   if(APP){ idbSave(); return; }
   try{
     var extra = state.sources.filter(function(s){ return s.id !== "s0"; });
-    localStorage.setItem(KEY, JSON.stringify({ cards: state.cards, scale: state.scale, focusZoom: state.focusZoom, bring: state.bring, placeX: state.placeX, placeY: state.placeY, nStep: state.nStep }));
+    localStorage.setItem(KEY, JSON.stringify({ cards: state.cards, scale: state.scale, focusZoom: state.focusZoom, bring: state.bring, placeX: state.placeX, placeY: state.placeY, nStep: state.nStep, mobX: state.mobX, mobY: state.mobY, fileName: NAME }));
     try{ localStorage.setItem(KEY + "::src", JSON.stringify(extra)); }catch(e){ localStorage.removeItem(KEY + "::src"); }
   }catch(e){
     if(!warned){ warned = true; toast("Browser storage is full or blocked. Download the zip to keep your work."); }
@@ -365,6 +367,8 @@ function load(){
     state.scale = d.scale || 1; state.focusZoom = d.focusZoom || 0; state.bring = d.bring !== false;
     state.placeX = (d.placeX >= 0 && d.placeX <= 100) ? d.placeX : 12.5; state.placeY = (d.placeY >= 0 && d.placeY <= 100) ? d.placeY : 50;
     state.nStep = (d.nStep > 0 && d.nStep <= 100) ? d.nStep : 20;
+    state.mobX = (d.mobX >= 0 && d.mobX <= 100) ? d.mobX : 50; state.mobY = (d.mobY >= 0 && d.mobY <= 100) ? d.mobY : 50;
+    if(d.fileName) NAME = d.fileName;
   }
   if(APP && PRE && PRE.cards && PRE.cards.length){
     applySettings(PRE); state.cards = PRE.cards; (PRE.sources || []).forEach(function(x){ state.sources.push(x); }); ok = true;
@@ -483,8 +487,14 @@ function focusRect(r, smooth, keepZoom, dy){
       applyZoom(state.focusZoom);
     } else {
       /* auto zoom: the box should fit around the chosen place (so with the default left-column spot it stays inside that column) */
-      var wFrac = Math.max(0.1, Math.min(0.45, 2 * Math.min(state.placeX, 100 - state.placeX) / 100 * 0.9));
-      var hFrac = Math.max(0.1, Math.min(0.42, 2 * Math.min(state.placeY, 100 - state.placeY) / 100 * 0.9));
+      var wFrac, hFrac;
+      if(mob && mob.mode === "img"){           /* mobile: the box sits left of the chosen line, so it may be as wide as that part */
+        wFrac = Math.max(0.1, Math.min(0.5, state.mobX / 100 * 0.9));
+        hFrac = Math.max(0.1, Math.min(0.42, 2 * Math.min(state.mobY, 100 - state.mobY) / 100 * 0.9));
+      } else {
+        wFrac = Math.max(0.1, Math.min(0.45, 2 * Math.min(state.placeX, 100 - state.placeX) / 100 * 0.9));
+        hFrac = Math.max(0.1, Math.min(0.42, 2 * Math.min(state.placeY, 100 - state.placeY) / 100 * 0.9));
+      }
       var target = Math.min(sw * wFrac / rw, sh * hFrac / rh);
       target = Math.max(fitZoom(), Math.min(3, target));
       if(zoom < target) applyZoom(target);
@@ -494,7 +504,14 @@ function focusRect(r, smooth, keepZoom, dy){
      Default 12.5 / 50 = the centre of the left-most of four vertical parts. The box is never allowed to go out of view. */
   var cx = padX + (r[0] + r[2]) / 2 * zoom, cy = padY + (r[1] + r[3]) / 2 * zoom;
   var loX = rw * zoom / 2 + 8, loY = rh * zoom / 2 + 8;
-  var px = Math.max(loX, sw * (state.placeX / 100)), py = Math.max(loY, Math.min(sh - loY, sh * ((state.placeY + (dy || 0)) / 100)));
+  var px, py;
+  if(mob && mob.mode === "img"){   /* mobile view: the RIGHT edge of the box on the Mobile X line (50 = the exact middle of the frame), centred up/down */
+    px = Math.max(loX, sw * (state.mobX / 100) - rw * zoom / 2);
+    py = Math.max(loY, Math.min(sh - loY, sh * ((state.mobY + (dy || 0)) / 100)));
+  } else {
+    px = Math.max(loX, sw * (state.placeX / 100));
+    py = Math.max(loY, Math.min(sh - loY, sh * ((state.placeY + (dy || 0)) / 100)));
+  }
   var left = Math.max(0, cx - px), top = Math.max(0, cy - py);
   stage.scrollTo({ left: left, top: top, behavior: (smooth === false || zoom !== before) ? "auto" : "smooth" });
 }
@@ -549,7 +566,7 @@ function toImg(e){
   var r = wrap.getBoundingClientRect();
   return { x: Math.max(0, Math.min(imgW, (e.clientX - r.left) / r.width * imgW)), y: Math.max(0, Math.min(imgH, (e.clientY - r.top) / r.height * imgH)) };
 }
-/* touch: two fingers = zoom + move the page (pinch); in mobile mode a quick double-tap = undo */
+/* touch: two fingers = zoom + move the page (pinch); in mobile mode a quick double-tap = the Space bar (page to the left-most side, a little further down) */
 var touches = {}, pinch = null, pinchLock = false, lastTap = null;
 function startPinch(){
   var ids = Object.keys(touches), a = touches[ids[0]], b = touches[ids[1]];
@@ -574,10 +591,23 @@ function tapAt(p){
   else if(state.bring && cur && cur.id === best.id){ toast("That is the selected row\u2019s own image. Click a different box."); }
   else selectCard(best.id, { fromView: true, go: true, keepZoom: true });
 }
-function mobTap(p, cx, cy){
+/* taps in mobile mode: 1 = select / bring the box, 2 = Space bar (next line), 3 = switch between "one finger moves the page" and "one finger cuts a box" */
+var tapSeq = null;
+function mobTap(p, cx, cy, moving){
   var now = Date.now();
-  if(lastTap && now - lastTap.t < 340 && Math.hypot(cx - lastTap.x, cy - lastTap.y) < 40){ clearTimeout(lastTap.timer); lastTap = null; undo(); return; }
-  lastTap = { t: now, x: cx, y: cy, timer: setTimeout(function(){ lastTap = null; tapAt(p); }, 320) };
+  if(tapSeq && now - tapSeq.t < 340 && Math.hypot(cx - tapSeq.x, cy - tapSeq.y) < 40){ tapSeq.n++; tapSeq.t = now; clearTimeout(tapSeq.timer); }
+  else tapSeq = { n: 1, t: now, x: cx, y: cy };
+  var seq = tapSeq; seq.p = p || seq.p; seq.moving = !!moving;
+  seq.timer = setTimeout(function(){
+    if(tapSeq === seq) tapSeq = null;
+    if(seq.n === 1){ if(!seq.moving && seq.p) tapAt(seq.p); }
+    else if(seq.n === 2) nextLine(1);
+    else mobToggleMove();
+  }, 320);
+}
+function mobToggleMove(){
+  $("panBtn").click();                                      /* the existing hand tool */
+  toast(panMode ? "Move mode: one finger moves the page. Triple-tap again to drag boxes." : "Cut mode: drag a box on the page.");
 }
 ov.addEventListener("pointerdown", function(e){
   if(e.button === 1) return;
@@ -700,7 +730,11 @@ function endDrag(e, cancel){
   dragEl.style.display = "none"; dragEl.classList.remove("ctl");
   if(e && (e.ctrlKey || e.metaKey)) d.ctrl = true;
   ov.style.cursor = "";
-  if(d.pan || cancel) return;
+  if(d.pan){
+    if(mob && mob.mode === "img" && e && e.pointerType === "touch" && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < 12) mobTap(null, e.clientX, e.clientY, true);
+    return;
+  }
+  if(cancel) return;
   if(!d.moved){
     // a simple click or tap: pick the nearest box under the pointer (boxes can overlap)
     var p = toImg(e);
@@ -786,6 +820,13 @@ function placeChanged(){
   var c = curCard(); if(c && c.rect && c.src === state.srcId) focusRect(c.rect, false, true);
 }
 $("placeN").addEventListener("change", function(){ var v = parseFloat(this.value); state.nStep = (v > 0 && v <= 100) ? v : 20; this.value = state.nStep; save(); });
+function mobPlaceChanged(){
+  var x = parseFloat($("mobXIn").value), y = parseFloat($("mobYIn").value);
+  state.mobX = (x >= 0 && x <= 100) ? x : 50; state.mobY = (y >= 0 && y <= 100) ? y : 50;
+  $("mobXIn").value = state.mobX; $("mobYIn").value = state.mobY; save();
+  var c = curCard(); if(mob && c && c.rect && c.src === state.srcId) focusRect(c.rect, false, true);
+}
+$("mobXIn").addEventListener("change", mobPlaceChanged); $("mobYIn").addEventListener("change", mobPlaceChanged);
 $("placeX").addEventListener("change", placeChanged); $("placeY").addEventListener("change", placeChanged);
 $("fzUse").addEventListener("click", function(){ setFz(zoom); toast("Card zoom set to " + Math.round(zoom * 100) + "%. Clicking a card now opens at this zoom."); });
 $("fzAuto").addEventListener("click", function(){ setFz(0); toast("Card zoom is Auto again."); });
@@ -1000,7 +1041,15 @@ function buildRow(c, i){
   tools2.appendChild(mb); tools2.appendChild(vb); cell.appendChild(tools2);
   row.addEventListener("dblclick", function(e){
     var t = e.target && e.target.tagName; if(t === "INPUT" || t === "BUTTON") return;
+    if(mob && mob.mode === "txt"){ mobOpenCard(c.id); return; }
     selectCard(c.id, { go: true, toTop: true });
+  });
+  row.addEventListener("pointerup", function(e){              /* touch screens: two quick taps on a card (not on its text box or buttons) */
+    if(!mob || mob.mode !== "txt" || e.pointerType !== "touch") return;
+    var t = e.target && e.target.tagName; if(t === "INPUT" || t === "BUTTON" || t === "TEXTAREA") return;
+    var now = Date.now();
+    if(lastRowTap && lastRowTap.id === c.id && now - lastRowTap.t < 380){ lastRowTap = null; mobOpenCard(c.id); }
+    else lastRowTap = { id: c.id, t: now };
   });
   row.appendChild(cell);
 
@@ -1173,7 +1222,19 @@ function makeZip(files){
   e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, cs, true); e.setUint32(16, off, true);
   return new Blob(parts.concat(central, [new Uint8Array(e.buffer)]), { type: "application/zip" });
 }
-$("exportBtn").addEventListener("click", function(){
+function cleanName(v){ return String(v || "").replace(/[\\\/:*?"<>|\u0000-\u001f]/g, "").replace(/\.(zip|html?)$/i, "").trim().slice(0, 80); }
+/* ask what to call the downloaded file, then go on */
+function askFileName(ext, then){
+  openModal("Name the file",
+    "What should the downloaded file be called?" +
+    '<div style="display:flex;align-items:center;gap:6px;margin-top:10px"><input type="text" id="fnIn" autocomplete="off" spellcheck="false" style="flex:1;min-width:0;font:inherit;font-size:15px;padding:9px 10px;border-radius:10px;border:1px solid var(--border-strong);background:var(--surface-alt);color:var(--text);box-sizing:border-box"><span style="color:var(--text-soft)">' + ext + '</span></div>',
+    [ { label: "Download", fn: function(){ var v = cleanName($("fnIn").value) || NAME; NAME = v; save(); then(v); } },
+      { label: "Cancel", secondary: true } ]);
+  var inp = $("fnIn"); inp.value = NAME;
+  inp.addEventListener("keydown", function(e){ if(e.key === "Enter"){ e.preventDefault(); var b = document.querySelector("#mdlBtns button"); if(b) b.click(); } });
+  setTimeout(function(){ inp.focus(); inp.select(); }, 80);
+}
+function downloadZip(){
   var files = [], enc = new TextEncoder(), pad = function(n){ return ("000" + n).slice(-3); };
   state.cards.forEach(function(c, i){
     if(c.image) files.push({ name: NAME + "/" + pad(i + 1) + ".png", data: dataUrlBytes(c.image) });
@@ -1182,11 +1243,12 @@ $("exportBtn").addEventListener("click", function(){
   while(words.length && !words[words.length - 1]) words.pop();
   files.push({ name: NAME + "/words.txt", data: enc.encode(words.join("\n") + "\n") });
   var blob = makeZip(files), a = document.createElement("a");
-  a.href = URL.createObjectURL(blob); a.download = NAME + "-strokes.zip";
+  a.href = URL.createObjectURL(blob); a.download = NAME + ".zip";
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(function(){ URL.revokeObjectURL(a.href); }, 4000);
   toast("Zip downloaded (" + files.length + " files).");
-});
+}
+$("exportBtn").addEventListener("click", function(){ askFileName(".zip", downloadZip); });
 
 /* ============================================================
    Modal
@@ -1419,11 +1481,12 @@ function buildImportHtml(withPage){
   var note = "Import this file in the Steno Drill app (Library, Import HTML file) or in the Strokes Editor (Import HTML)." + (srcs.length ? " It also carries the page image, so the strokes can be re-cut in the editor." : "");
   return "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>" + esc(NAME) + " strokes and words</title><style>" + css + "</style></head><body><h1>" + esc(NAME) + " (" + words.length + " cards)</h1><p class=\"n\">" + note + "</p><div id=\"g\"></div><script>\nvar EMBEDDED_STATE = " + json + ";\n" + sjson + run + "\n<\/script></body></html>";
 }
-function downloadImport(withPage){
+function downloadImport(withPage){ askFileName(".html", function(){ doDownloadImport(withPage); }); }
+function doDownloadImport(withPage){
   var html = buildImportHtml(withPage);
   if(!html){ toast("Nothing to export yet."); return; }
   var a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([html], { type: "text/html" })); a.download = NAME + " import.html";
+  a.href = URL.createObjectURL(new Blob([html], { type: "text/html" })); a.download = NAME + ".html";
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(function(){ URL.revokeObjectURL(a.href); }, 4000);
   toast("HTML downloaded (" + (html.length / 1e6).toFixed(1) + " MB).");
@@ -1479,6 +1542,14 @@ document.addEventListener("keyup", function(e){
 window.addEventListener("resize", function(){ if(zoom < fitZoom()) applyZoom(fitZoom()); });
 
 
+/* refresh: save, check for a new version, reload */
+$("refreshBtn").addEventListener("click", function(){
+  toast("Refreshing…");
+  if(APP){ clearTimeout(idbTimer); idbWrite(); }
+  var go = function(){ setTimeout(function(){ location.reload(); }, 300); };
+  try{ if(navigator.serviceWorker && navigator.serviceWorker.getRegistration){ navigator.serviceWorker.getRegistration().then(function(r){ return r ? r.update() : null; }).then(go, go); return; } }catch(e){}
+  go();
+});
 /* ============================ MOBILE MODE ============================ */
 var mob = null, mobSel = { a: null, b: null }, mobLastId = null;
 var appEl = $("app"), leftEl = $("left"), rightEl = $("right"), mainEl = $("main"), moreEl = $("mobmore");
@@ -1488,6 +1559,12 @@ function mobPlace(mode){
   if(mode === "img"){ moreEl.appendChild(topbarEl); moreEl.appendChild(vbarEl); moreEl.appendChild(vsetEl); }
   else if(mode === "txt"){ $("mobtxtbar").insertBefore(topbarEl, $("mtExit")); }
   else { appEl.insertBefore(topbarEl, mainEl); leftEl.insertBefore(vbarEl, moreEl.nextSibling); leftEl.insertBefore(vsetEl, $("cardstrip")); }
+}
+/* turn the screen by itself (needs full screen on Android); where the phone cannot, say which way to hold it */
+function mobLock(kind){
+  var coarse = window.matchMedia && matchMedia("(pointer:coarse)").matches;
+  var note = function(){ if(coarse) toast(kind === "portrait" ? "Hold your phone upright." : "Turn your phone sideways for landscape."); };
+  try{ var o = screen.orientation && screen.orientation.lock ? screen.orientation.lock(kind) : null; if(o && o.catch) o.catch(note); else if(!o) note(); }catch(e){ note(); }
 }
 function mobRefit(){
   applyZoom(fitZoom()); stage.scrollTo(0, 0);
@@ -1500,18 +1577,15 @@ function mobEnter(){
   appEl.classList.add("mob", "mob-img"); mobPlace("img");
   var d = document.documentElement, pr = null;
   try{ pr = d.requestFullscreen ? d.requestFullscreen() : (d.webkitRequestFullscreen ? d.webkitRequestFullscreen() : null); }catch(e){}
-  var coarse = window.matchMedia && matchMedia("(pointer:coarse)").matches;
-  function lock(){
-    var note = function(){ if(coarse) toast("Turn your phone sideways for landscape."); };
-    try{ var o = screen.orientation && screen.orientation.lock ? screen.orientation.lock("landscape") : null; if(o && o.catch) o.catch(note); else if(!o) note(); }catch(e){ note(); }
-  }
+  var lock = function(){ mobLock("landscape"); };
   if(pr && pr.then){ pr.then(function(){ if(mob) mob.fs = true; lock(); }, lock); } else lock();
   setTimeout(mobRefit, 300);
   updateMobBar();
-  toast("Mobile mode: two fingers zoom, double-tap undoes.");
+  toast("Mobile mode: two fingers zoom, double-tap = next line.");
 }
 function mobExit(){
   if(!mob) return;
+  if(panMode) $("panBtn").click();
   mob = null; state.mobMerge = false;
   moreEl.classList.remove("open");
   appEl.classList.remove("mob", "mob-img", "mob-txt"); mobPlace("normal");
@@ -1525,13 +1599,25 @@ function mobShowText(){
   mob.view = { z: zoom, l: stage.scrollLeft, t: stage.scrollTop };
   moreEl.classList.remove("open"); mob.mode = "txt";
   appEl.classList.remove("mob-img"); appEl.classList.add("mob-txt"); mobPlace("txt");
-  setTimeout(function(){ if(state.sel) rowToTop(state.sel); }, 80);
+  mobLock("portrait");                                   /* the text editor is easier to use upright */
+  setTimeout(function(){ if(state.sel) rowToTop(state.sel); }, 450);
 }
-function mobShowImage(){
+function mobShowImage(goId){
   if(!mob) return;
   mob.mode = "img";
   appEl.classList.remove("mob-txt"); appEl.classList.add("mob-img"); mobPlace("img");
-  setTimeout(function(){ if(mob && mob.view){ applyZoom(mob.view.z); stage.scrollLeft = mob.view.l; stage.scrollTop = mob.view.t; } updateMobBar(); }, 100);
+  mobLock("landscape");                                  /* and the page is back in landscape */
+  setTimeout(function(){
+    if(mob && mob.view){ applyZoom(mob.view.z); stage.scrollLeft = mob.view.l; stage.scrollTop = mob.view.t; }
+    updateMobBar();
+    if(goId && mob){ var keep = zoom > fitZoom() * 1.05; selectCard(goId, { go: true, keepZoom: keep }); }   /* show that card's box */
+  }, 450);
+}
+var lastRowTap = null;
+function mobOpenCard(id){
+  if(!mob || mob.mode !== "txt") return;
+  if(state.sel !== id) selectCard(id, {});
+  mobShowImage(id);
 }
 function updateMobBar(){
   if(!mob) return;
@@ -1556,7 +1642,7 @@ mt.addEventListener("keydown", function(e){ if(e.key === "Enter"){ e.preventDefa
 function mobStep(dir){
   var i = idxOf(state.sel), n = state.cards[i + dir];
   if(!n){ toast(dir > 0 ? "That is the last card." : "That is the first card."); return; }
-  selectCard(n.id, { go: true, keepZoom: true, toTop: true });
+  selectCard(n.id, { go: true, keepZoom: zoom > fitZoom() * 1.05, toTop: true });   /* keep your zoom; from the full-page view zoom in so the box can reach its spot */
 }
 /* Split: the text after the cursor becomes the next card's text; all the texts below move down one (images never move) */
 function mobSplit(){
@@ -1597,7 +1683,7 @@ $("mobBtn").addEventListener("click", mobEnter);
 $("mbExit").addEventListener("click", mobExit);
 $("mtExit").addEventListener("click", mobExit);
 $("mbTxtBtn").addEventListener("click", mobShowText);
-$("mtBack").addEventListener("click", mobShowImage);
+$("mtBack").addEventListener("click", function(){ mobShowImage(); });
 $("mbMore").addEventListener("click", function(){ moreEl.classList.toggle("open"); });
 $("mbMerge").addEventListener("click", mobMergeBtn);
 $("mbSplit").addEventListener("click", mobSplit);
@@ -1618,7 +1704,7 @@ function start(){
 load();
 setScale(state.scale || 1);
 showFz();
-$("placeX").value = state.placeX; $("placeY").value = state.placeY; $("placeN").value = state.nStep;
+$("placeX").value = state.placeX; $("placeY").value = state.placeY; $("placeN").value = state.nStep; $("mobXIn").value = state.mobX; $("mobYIn").value = state.mobY;
 showBring();
 refreshSrcSel();
 state.sel = state.cards[0] && state.cards[0].id;
