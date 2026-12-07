@@ -162,6 +162,9 @@
   .txt-arrow{width:44px;align-self:center;height:calc(24px * var(--ed-scale));padding:0;line-height:1;font-size:13px;cursor:pointer;background:var(--surface-alt);border:1px solid var(--border);color:var(--text-soft);border-radius:var(--radius-sm);display:flex;align-items:center;justify-content:center;}
   .txt-arrow:hover:not(:disabled){border-color:var(--accent);color:var(--accent);background:var(--accent-soft);}
   .txt-arrow:disabled{opacity:.3;cursor:not-allowed;}
+  .txt-btns{display:flex;gap:6px;align-self:stretch;}
+  .txt-split{flex:1 1 0;min-height:calc(40px * var(--ed-scale));font:inherit;font-size:calc(16px * var(--ed-scale));font-weight:700;border-radius:10px;border:1px solid var(--border);background:var(--surface-alt);color:var(--text);cursor:pointer;}
+  .txt-split:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft);}
   .empty-note{padding:30px;text-align:center;color:var(--text-faint);}
 
   .toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translate(-50%,14px);opacity:0;pointer-events:none;z-index:900;display:flex;align-items:center;gap:12px;max-width:calc(100% - 28px);padding:10px 16px;background:var(--text);color:var(--bg);border-radius:var(--radius-pill);box-shadow:var(--shadow-md);font-size:13px;font-weight:600;transition:opacity .2s,transform .2s;}
@@ -1121,7 +1124,19 @@ function buildRow(c, i){
   var dn = document.createElement("button"); dn.type = "button"; dn.className = "txt-arrow"; dn.textContent = "\u25BC";
   dn.title = "Send this text down: it goes into the box below, and all text below moves down one box (Alt+Down)";
   dn.addEventListener("click", function(){ textDown(i, txt.value); });
-  wrapT.appendChild(up); wrapT.appendChild(txt); wrapT.appendChild(dn);
+  var spl = document.createElement("button"); spl.type = "button"; spl.className = "txt-split"; spl.textContent = "Split";
+  spl.title = "Put the cursor inside the word, then tap Split: the text after the cursor goes to the next card and the texts below move down one.";
+  var keep = { a: null, b: null };
+  function remember(){ keep = { a: txt.selectionStart, b: txt.selectionEnd }; }
+  ["select", "keyup", "click", "touchend", "focus", "blur", "input"].forEach(function(ev){ txt.addEventListener(ev, remember); });
+  spl.addEventListener("pointerdown", function(e){ if(document.activeElement === txt) e.preventDefault(); });
+  spl.addEventListener("click", function(){ rowSplit(i, txt, keep); });
+  var mrg = document.createElement("button"); mrg.type = "button"; mrg.className = "txt-split"; mrg.textContent = "Merge";
+  mrg.title = "The next card's text comes into this card (one space between) and the texts below move up one. Images never move.";
+  mrg.addEventListener("pointerdown", function(e){ if(document.activeElement === txt) e.preventDefault(); });
+  mrg.addEventListener("click", function(){ rowMerge(i); });
+  var btns = document.createElement("div"); btns.className = "txt-btns"; btns.appendChild(spl); btns.appendChild(mrg);
+  wrapT.appendChild(up); wrapT.appendChild(txt); wrapT.appendChild(dn); wrapT.appendChild(btns);
   row.appendChild(wrapT);
 
   var del = document.createElement("button");
@@ -1715,6 +1730,28 @@ function mobSplit(){
     W[i + 1].text = right;
   });
   mobSyncText();
+}
+/* Split button under each text card: the text after the cursor goes to the next card, the texts below move down one */
+function rowSplit(i, txt, keep){
+  var W = state.cards; if(!W[i]) return;
+  var focused = document.activeElement === txt;
+  var a = focused ? txt.selectionStart : keep.a, b = focused ? txt.selectionEnd : keep.b;
+  if(a == null){ toast("Tap inside the word first to put the cursor where it should split."); return; }
+  var v = txt.value;
+  var left = v.slice(0, a).replace(/\s+$/, ""), right = v.slice(b).replace(/^\s+/, "");
+  mutate("Split: the text after the cursor moved to the next card; the texts below moved down one.", function(){
+    W[i].text = left; W.push(blank());
+    for(var j = W.length - 1; j > i + 1; j--) W[j].text = W[j - 1].text;
+    W[i + 1].text = right;
+  });
+  focusInput(i + 1, 0);
+}
+/* Merge button under each text card: the next card's text comes into this card, the texts below move up one */
+function rowMerge(i){
+  var n = state.cards[i + 1];
+  if(!n || !(n.text || "").trim()){ toast("The next card has no text to merge."); return; }
+  textUp(i + 1, n.text);
+  toast("Merged: the next card's text is now in this card.", undo);
 }
 /* Join: the next card's text comes into this card with one space; the texts below move up one */
 function mobJoin(){
