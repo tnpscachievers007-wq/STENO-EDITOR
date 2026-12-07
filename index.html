@@ -226,7 +226,7 @@
       <div id="mobbar">
         <span class="mb-n" id="mbN">1</span>
         <img class="mb-img" id="mbImg" alt="">
-        <button type="button" class="mbb" id="mbMerge" title="Merge: if this card and the next card both have an image they are joined now (this one on the left). Otherwise it switches on merging: the images you drag next are joined into this card, 1st on the left.">Merge</button>
+        <button type="button" class="mbb" id="mbMerge" title="Merge: if this card and the next card both have an image they are joined now (this one on the left). Otherwise it switches on merging: the next box you drag is joined to the PREVIOUS card's image, on its right.">Merge</button>
         <button type="button" class="mbb" id="mbSplit" title="Put the cursor inside the text, then tap Split: the text after the cursor goes to the next card and the texts below move down one.">Split</button>
         <button type="button" class="mbb" id="mbJoin" title="The next card's text comes into this card (one space between) and the texts below move up one.">Join</button>
         <button type="button" class="mbb" id="mbPrev" title="Previous card">◀</button>
@@ -760,11 +760,34 @@ function endDrag(e, cancel){
   var x0 = Math.round(Math.min(d.x0, d.x1)), y0 = Math.round(Math.min(d.y0, d.y1));
   var x1 = Math.round(Math.max(d.x0, d.x1)), y1 = Math.round(Math.max(d.y0, d.y1));
   if(x1 - x0 < 12 || y1 - y0 < 12){ toast("That selection is too small."); return; }
-  assignCrop(x0, y0, x1, y1, !!d.ctrl || !!state.mobMerge);
+  if(state.mobMerge && !d.ctrl){ mergeToPrev(x0, y0, x1, y1); return; }   /* Merge is on: this box joins the previous card */
+  assignCrop(x0, y0, x1, y1, !!d.ctrl);
 }
 ov.addEventListener("pointerup", function(e){ if(touchEnd(e)) return; endDrag(e, false); });
 ov.addEventListener("pointercancel", function(e){ touchEnd(e); endDrag(e, true); });
 
+/* Merge is on in mobile view: the box you drag is joined to the previous card's image (previous card on the left, this box on its right).
+   The selected card itself stays as it is, and Merge switches off again. */
+function mergeToPrev(x0, y0, x1, y1){
+  if(srcById(state.srcId).placeholder){ toast("Add a page image first."); return; }
+  var c = curCard(); if(!c){ toast("Select a card first."); return; }
+  var i = idxOf(c.id), P = state.cards[i - 1];
+  if(!P){ toast("There is no previous card to merge into."); return; }
+  if(!P.image){ toast("The previous card has no image to merge into."); return; }
+  var cv = document.createElement("canvas");
+  cv.width = x1 - x0; cv.height = y1 - y0;
+  cv.getContext("2d").drawImage(srcCanvas, x0, y0, x1 - x0, y1 - y0, 0, 0, x1 - x0, y1 - y0);
+  var url = cv.toDataURL("image/png"), rect = [x0, y0, x1, y1], pid = P.id;
+  joinImages(P.image, url).then(function(joined){
+    var k = idxOf(pid), A = state.cards[k]; if(!A) return;
+    mutate("Merged into card " + (k + 1) + ": its image on the left, the new box on the right.", function(){
+      A.rect = (A.rect && A.src === state.srcId) ? [Math.min(A.rect[0], rect[0]), Math.min(A.rect[1], rect[1]), Math.max(A.rect[2], rect[2]), Math.max(A.rect[3], rect[3])] : rect.slice();
+      A.src = state.srcId; A.image = joined;
+      state.mobMerge = false; state.ctrlCard = null; state.ctrlN = 0;
+    });
+    flashRow(pid); updateMobBar(); updateStrip();
+  }, function(){ toast("Could not merge the images."); });
+}
 function assignCrop(x0, y0, x1, y1, ctrl){
   if(srcById(state.srcId).placeholder){ toast("Add a page image first (+ Page image, Ctrl+V to paste, or drop a photo on the page area)."); return; }
   var c = curCard();
@@ -1769,8 +1792,8 @@ function mobMergeBtn(){
   if(c.image && n && n.image){ mergeWithNext(c.id); return; }
   state.mobMerge = !state.mobMerge;
   if(state.mobMerge){
-    if(c.image){ state.ctrlCard = c.id; state.ctrlN = 1; } else state.ctrlCard = null;
-    toast(c.image ? "Merge on: drag the next image and it joins this card on the right." : "Merge on: drag the 1st image, then the 2nd; they are merged into this card.");
+    state.ctrlCard = null;
+    toast("Merge on: drag a box on the page and it joins the previous card\u2019s image, on its right.");
   } else { state.ctrlCard = null; toast("Merge off."); }
   updateMobBar(); updateStrip();
 }
