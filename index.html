@@ -297,6 +297,9 @@
 "use strict";
 var BUILD = "app";
 var KEY = "strokeCardsEditor::" + BUILD;
+/* ---- all the settings are remembered on this device (separate from the cards, so a new project or a new version keeps them) ---- */
+var UIKEY = "strokesEditorSettings", uiReady = false, UI0 = null;
+try{ UI0 = JSON.parse(localStorage.getItem(UIKEY) || "null"); }catch(e){ UI0 = null; }
 var NAME = "steno";
 var PAGE_NAME = "";
 var DEFAULT_SRC = "";
@@ -353,6 +356,7 @@ function idbSave(){ clearTimeout(idbTimer); idbTimer = setTimeout(idbWrite, 300)
 window.addEventListener("pagehide", function(){ if(APP){ clearTimeout(idbTimer); idbWrite(); } });
 var warned = false;
 function save(){
+  saveUi();
   if(APP){ idbSave(); return; }
   try{
     var extra = state.sources.filter(function(s){ return s.id !== "s0"; });
@@ -1753,9 +1757,46 @@ $("mmFit").addEventListener("click", function(){ $("zFit").click(); });
 /* buttons must not steal the cursor from the text box before Split / Join read it */
 ["mbSplit", "mbJoin"].forEach(function(id){ $(id).addEventListener("pointerdown", function(e){ if(document.activeElement === mt) e.preventDefault(); }); });
 
+/* ---------- remembered settings ---------- */
+function uiCollect(){
+  var tip = document.querySelector(".ed-tips");
+  return {
+    dim: $("dimChk").checked, all: $("allChk").checked, next: $("nextChk").checked, up: $("upSel").value,
+    pan: !!panMode, tips: !!(tip && tip.classList.contains("show")), setOpen: $("vset").classList.contains("open"),
+    scale: state.scale, focusZoom: state.focusZoom, bring: !!state.bring,
+    placeX: state.placeX, placeY: state.placeY, nStep: state.nStep, mobX: state.mobX, mobY: state.mobY, nX: state.nX, nY: state.nY
+  };
+}
+function saveUi(){ if(!uiReady) return; try{ localStorage.setItem(UIKEY, JSON.stringify(uiCollect())); }catch(e){} }
+function applyUi(){
+  var u = UI0;
+  if(u && typeof u === "object"){
+    function pct(v, d){ return (typeof v === "number" && v >= 0 && v <= 100) ? v : d; }
+    if(typeof u.dim === "boolean") $("dimChk").checked = u.dim;
+    if(typeof u.all === "boolean") $("allChk").checked = u.all;
+    if(typeof u.next === "boolean") $("nextChk").checked = u.next;
+    if(["1", "2", "4"].indexOf(String(u.up)) >= 0) $("upSel").value = String(u.up);
+    if(typeof u.scale === "number" && u.scale >= 0.55 && u.scale <= 2.2) state.scale = u.scale;
+    if(typeof u.focusZoom === "number" && u.focusZoom >= 0 && u.focusZoom <= 400) state.focusZoom = u.focusZoom;
+    if(typeof u.bring === "boolean") state.bring = u.bring;
+    state.placeX = pct(u.placeX, state.placeX); state.placeY = pct(u.placeY, state.placeY);
+    if(typeof u.nStep === "number" && u.nStep > 0 && u.nStep <= 100) state.nStep = u.nStep;
+    state.mobX = pct(u.mobX, state.mobX); state.mobY = pct(u.mobY, state.mobY);
+    state.nX = pct(u.nX, state.nX); state.nY = pct(u.nY, state.nY);
+    if(u.tips){ var tip = document.querySelector(".ed-tips"); if(tip){ tip.classList.add("show"); $("tipsBtn").classList.add("on"); } }
+    if(u.setOpen){ $("vset").classList.add("open"); $("setBtn").classList.add("on"); }
+    if(u.pan && !panMode) $("panBtn").click();
+  }
+  uiReady = true;
+}
+["dimChk", "allChk", "nextChk", "upSel"].forEach(function(id){ $(id).addEventListener("change", saveUi); });
+["panBtn", "tipsBtn", "setBtn", "bringBtn", "smaller", "bigger"].forEach(function(id){ $(id).addEventListener("click", saveUi); });
+window.addEventListener("pagehide", saveUi);
+
 /* ---------- start ---------- */
 function start(){
 load();
+applyUi();
 setScale(state.scale || 1);
 showFz();
 $("placeX").value = state.placeX; $("placeY").value = state.placeY; $("placeN").value = state.nStep; $("mobXIn").value = state.mobX; $("mobYIn").value = state.mobY; $("nXIn").value = state.nX; $("nYIn").value = state.nY;
