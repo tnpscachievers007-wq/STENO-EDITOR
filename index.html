@@ -207,6 +207,7 @@
       <button class="btn secondary small" id="bigger" title="Bigger rows">A+</button>
     </div>
     <button class="btn secondary small" id="wordsBtn" title="Paste a list of words, one per line, to make new cards (or fill the cards that have no word yet)">＋ Words</button>
+    <button class="btn secondary small" id="delWordsBtn" title="Delete the words of ALL cards. The strokes (images) stay. You can undo.">🗑 Delete words</button>
     <button class="btn secondary small" id="importBtn" title="Bring the strokes and words of another HTML file into this editor">📄 Import HTML</button>
     <button class="btn secondary small" id="dupBtn" title="Find and remove duplicate words">🧹 Remove duplicates</button>
     <button class="btn secondary small" id="tipsBtn" title="Show or hide the tips">? Tips</button>
@@ -244,13 +245,13 @@
       </div>
       <div class="vbar">
         <button class="btn secondary small" id="addSrc" title="Add another page image">＋ Page image</button>
+        <select id="srcSel" title="Source image"></select>
         <button class="btn secondary small" id="zOut" title="Zoom out">−</button>
         <button class="btn secondary small" id="zIn" title="Zoom in">+</button>
         <button class="btn secondary small" id="zFit" title="Show the whole page">Fit</button>
         <button class="btn secondary small" id="zFocus" title="Jump back to this card's box">⌖ Card</button>
         <button class="btn secondary small on" id="bringBtn" title="ON: click inside a box on the page and that box's image goes to the row BELOW the selected row (the images in between shift, text never moves) and that row becomes selected, so the next click fills the row after it. When several boxes overlap, the box whose centre is nearest to your click is used. OFF: a click just selects that card.">⤴ Bring card here</button>
         <button class="btn secondary small" id="panBtn" title="Drag to move the page instead of selecting (touch screens)">✋ Pan</button>
-        <select id="srcSel" title="Source image"></select>
         <button class="btn secondary small" id="pasteBtn" title="Paste a copied picture as a new page (or press Ctrl+V anywhere)">📋 Paste</button>
         <button class="btn secondary small" id="setBtn" title="More settings: card zoom, where boxes are placed, N key step, upscale, display options">⚙</button>
         <input type="file" id="srcFile" accept="image/*" style="display:none">
@@ -423,6 +424,7 @@ function undo(){
   if(!h){ toast("Nothing to undo."); return; }
   state.cards = h.cards; state.sel = h.sel; state.ctrlCard = null;
   save(); renderList(); drawBoxes(); updateStatus(); toast("Undone.");
+  if(mob && mob.mode) mobSyncText();
 }
 
 /* ---------- helpers ---------- */
@@ -1187,6 +1189,16 @@ $("wordsBtn").addEventListener("click", function(){
   ]);
   setTimeout(function(){ var t = $("wordsTa"); if(t) t.focus(); }, 50);
 });
+
+/* delete all the words only (strokes stay) */
+function deleteAllWords(){
+  var n = 0; state.cards.forEach(function(c){ if(c.text && String(c.text).trim()) n++; });
+  if(!n){ toast("There are no words to delete."); return; }
+  if(!confirm("Delete the words of all " + n + " cards? The strokes (images) stay. You can undo it right after.")) return;
+  mutate("Deleted " + n + " words. The strokes stay.", function(){ state.cards.forEach(function(c){ c.text = ""; }); });
+  if(mob && mob.mode) mobSyncText();
+}
+$("delWordsBtn").addEventListener("click", deleteAllWords);
 
 /* reset */
 $("resetBtn").addEventListener("click", function(){
