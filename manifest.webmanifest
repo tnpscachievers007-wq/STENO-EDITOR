@@ -1,31 +1,16 @@
 {
-  "name": "Stroke Cards Editor",
-  "short_name": "Strokes Editor",
-  "description": "Cut shorthand strokes from a page into word cards. Works offline.",
-  "start_url": "./",
+  "name": "Strokes Editor",
+  "short_name": "Strokes",
+  "description": "Cut shorthand strokes from a page photo and match them with words.",
+  "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
   "background_color": "#f4f5fa",
   "theme_color": "#5b5be0",
   "icons": [
-    {
-      "src": "icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "icon-maskable-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
-    }
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }
