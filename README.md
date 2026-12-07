@@ -27,6 +27,8 @@ Tap the Mobile button to get the full-screen landscape view. There is extra empt
 - Two fingers: zoom and move the page
 - Double-tap: go to the next line
 - Triple-tap: switch between moving the page and cutting boxes
+- Next line (double-tap, N, Space or the next-line button): the left edge of the photo goes to the X line and the bottom line of the last box goes to the Y line. Set both in the settings under Mobile N.
+- The word box in the top bar does not open the keyboard. Use the Text button to type words.
 
 ## Updating
 

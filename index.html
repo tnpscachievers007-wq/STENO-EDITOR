@@ -222,17 +222,17 @@
       <div id="mobbar">
         <span class="mb-n" id="mbN">1</span>
         <img class="mb-img" id="mbImg" alt="">
-        <input type="text" id="mobText" class="mb-text" placeholder="(no word)" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
         <button type="button" class="mbb" id="mbMerge" title="Merge: if this card and the next card both have an image they are joined now (this one on the left). Otherwise it switches on merging: the images you drag next are joined into this card, 1st on the left.">Merge</button>
         <button type="button" class="mbb" id="mbSplit" title="Put the cursor inside the text, then tap Split: the text after the cursor goes to the next card and the texts below move down one.">Split</button>
         <button type="button" class="mbb" id="mbJoin" title="The next card's text comes into this card (one space between) and the texts below move up one.">Join</button>
         <button type="button" class="mbb" id="mbPrev" title="Previous card">◀</button>
         <button type="button" class="mbb" id="mbNext" title="Next card">▶</button>
-        <button type="button" class="mbb" id="mbLine" title="Next line: page to the left-most side, a little further down">⇤↓</button>
+        <button type="button" class="mbb" id="mbLine" title="Next line: photo left edge on the X line, bottom of the last box on the Y line (set in the settings)">⇤↓</button>
         <button type="button" class="mbb" id="mbUndo" title="Undo">↶</button>
         <button type="button" class="mbb" id="mbTxtBtn" title="Open the text editor full screen">Text</button>
         <button type="button" class="mbb" id="mbMore" title="All the other tools">⋯</button>
         <button type="button" class="mbb exit" id="mbExit" title="Leave mobile mode">✕ Exit</button>
+        <input type="text" id="mobText" class="mb-text" inputmode="none" enterkeyhint="done" placeholder="(no word)" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
       </div>
       <div id="mobmore">
         <div class="mm-actions">
@@ -261,6 +261,7 @@
         <label title="Where a box is shown when you double-click a card or click a box on the page. X = % of the frame width from the left, Y = % of the frame height from the top. 12.5 and 50 = the centre of the left-most of four vertical parts."><span>Place at X</span><input type="number" id="placeX" min="0" max="100" step="0.5" style="width:56px;font:inherit;font-size:12px;padding:5px 6px;border-radius:9px;border:1px solid var(--border-strong);background:var(--surface-alt);color:var(--text);"><span>% Y</span><input type="number" id="placeY" min="0" max="100" step="0.5" style="width:56px;font:inherit;font-size:12px;padding:5px 6px;border-radius:9px;border:1px solid var(--border-strong);background:var(--surface-alt);color:var(--text);"><span>%</span></label>
         <label title="Mobile view: the RIGHT edge of the box is put on this line, as % of the frame width (50 = exactly the middle of the frame). Y = the centre of the box, % from the top."><span>Mobile: right edge X</span><input type="number" id="mobXIn" min="0" max="100" step="0.5" style="width:56px;font:inherit;font-size:12px;padding:5px 6px;border-radius:9px;border:1px solid var(--border-strong);background:var(--surface-alt);color:var(--text);"><span>% Y</span><input type="number" id="mobYIn" min="0" max="100" step="0.5" style="width:56px;font:inherit;font-size:12px;padding:5px 6px;border-radius:9px;border:1px solid var(--border-strong);background:var(--surface-alt);color:var(--text);"><span>%</span></label>
         <label title="Key N or Space (or Alt+N inside a text box): the page goes to the left-most side with the SAME zoom and moves a little further down the page (the next line). The number is how far, in % of the page frame height. Shift+N moves back up a line."><span>N: left + down</span><input type="number" id="placeN" min="1" max="100" step="1" style="width:50px;font:inherit;font-size:12px;padding:5px 6px;border-radius:9px;border:1px solid var(--border-strong);background:var(--surface-alt);color:var(--text);"><span>%</span></label>
+        <label title="Mobile view, N / double-tap / the next-line button. X = where the LEFT EDGE OF THE PHOTO sits, as % of the frame width from the left (0 = flush with the left of the screen). Y = where the BOTTOM LINE OF THE LAST BOX sits, as % of the frame height from the top, so the next line of strokes shows under it. The zoom stays the same."><span>Mobile N: photo left edge X</span><input type="number" id="nXIn" min="0" max="100" step="0.5" style="width:50px;font:inherit;font-size:12px;padding:5px 6px;border-radius:9px;border:1px solid var(--border-strong);background:var(--surface-alt);color:var(--text);"><span>% last box bottom line Y</span><input type="number" id="nYIn" min="0" max="100" step="0.5" style="width:50px;font:inherit;font-size:12px;padding:5px 6px;border-radius:9px;border:1px solid var(--border-strong);background:var(--surface-alt);color:var(--text);"><span>%</span></label>
         <button class="btn secondary small" id="fzAuto" title="Back to automatic card zoom">Auto</button>
         <select id="upSel" title="Enlarge new page images so crops stay sharp"><option value="4">upscale ×4</option><option value="2">upscale ×2</option><option value="1">no upscale</option></select>
         <label><input type="checkbox" id="dimChk" checked> dim</label>
@@ -306,7 +307,7 @@ function uid(){ return Math.random().toString(36).slice(2, 9) + Date.now().toStr
 function $(id){ return document.getElementById(id); }
 function clone(a){ return a.map(function(c){ return Object.assign({}, c, { rect: c.rect ? c.rect.slice() : null }); }); }
 
-var state = { cards: [], sources: [], sel: null, srcId: "s0", scale: 1, focusZoom: 0, bring: true, ctrlCard: null, placeX: 12.5, placeY: 50, nStep: 20, mobX: 50, mobY: 50 };
+var state = { cards: [], sources: [], sel: null, srcId: "s0", scale: 1, focusZoom: 0, bring: true, ctrlCard: null, placeX: 12.5, placeY: 50, nStep: 20, mobX: 50, mobY: 50, nX: 0, nY: 10 };
 var history = [];
 var defaultCards = DEFAULT_CARDS.map(function(c){ return { id: uid(), text: c.text, image: c.image, rect: c.rect, src: "s0" }; });
 
@@ -342,7 +343,7 @@ function idbGet(cb){
 function idbWrite(){
   if(!idbDb) return;
   try{
-    var data = { cards: state.cards, sources: state.sources.filter(function(s){ return !s.placeholder; }), scale: state.scale, focusZoom: state.focusZoom, bring: state.bring, placeX: state.placeX, placeY: state.placeY, nStep: state.nStep, mobX: state.mobX, mobY: state.mobY, fileName: NAME };
+    var data = { cards: state.cards, sources: state.sources.filter(function(s){ return !s.placeholder; }), scale: state.scale, focusZoom: state.focusZoom, bring: state.bring, placeX: state.placeX, placeY: state.placeY, nStep: state.nStep, mobX: state.mobX, mobY: state.mobY, nX: state.nX, nY: state.nY, fileName: NAME };
     var tx = idbDb.transaction("kv", "readwrite"); tx.objectStore("kv").put(data, "state");
     tx.onerror = function(){ if(!warned){ warned = true; toast("Could not save in this browser. Download the zip to keep your work."); } };
   }catch(e){}
@@ -354,7 +355,7 @@ function save(){
   if(APP){ idbSave(); return; }
   try{
     var extra = state.sources.filter(function(s){ return s.id !== "s0"; });
-    localStorage.setItem(KEY, JSON.stringify({ cards: state.cards, scale: state.scale, focusZoom: state.focusZoom, bring: state.bring, placeX: state.placeX, placeY: state.placeY, nStep: state.nStep, mobX: state.mobX, mobY: state.mobY, fileName: NAME }));
+    localStorage.setItem(KEY, JSON.stringify({ cards: state.cards, scale: state.scale, focusZoom: state.focusZoom, bring: state.bring, placeX: state.placeX, placeY: state.placeY, nStep: state.nStep, mobX: state.mobX, mobY: state.mobY, nX: state.nX, nY: state.nY, fileName: NAME }));
     try{ localStorage.setItem(KEY + "::src", JSON.stringify(extra)); }catch(e){ localStorage.removeItem(KEY + "::src"); }
   }catch(e){
     if(!warned){ warned = true; toast("Browser storage is full or blocked. Download the zip to keep your work."); }
@@ -368,6 +369,7 @@ function load(){
     state.placeX = (d.placeX >= 0 && d.placeX <= 100) ? d.placeX : 12.5; state.placeY = (d.placeY >= 0 && d.placeY <= 100) ? d.placeY : 50;
     state.nStep = (d.nStep > 0 && d.nStep <= 100) ? d.nStep : 20;
     state.mobX = (d.mobX >= 0 && d.mobX <= 100) ? d.mobX : 50; state.mobY = (d.mobY >= 0 && d.mobY <= 100) ? d.mobY : 50;
+    state.nX = (d.nX >= 0 && d.nX <= 100) ? d.nX : 0; state.nY = (d.nY >= 0 && d.nY <= 100) ? d.nY : 10;
     if(d.fileName) NAME = d.fileName;
   }
   if(APP && PRE && PRE.cards && PRE.cards.length){
@@ -830,6 +832,12 @@ function mobPlaceChanged(){
   $("mobXIn").value = state.mobX; $("mobYIn").value = state.mobY; save();
   var c = curCard(); if(mob && c && c.rect && c.src === state.srcId) focusRect(c.rect, false, true);
 }
+function nPlaceChanged(){
+  var x = parseFloat($("nXIn").value), y = parseFloat($("nYIn").value);
+  state.nX = (x >= 0 && x <= 100) ? x : 0; state.nY = (y >= 0 && y <= 100) ? y : 10;
+  $("nXIn").value = state.nX; $("nYIn").value = state.nY; save();
+}
+$("nXIn").addEventListener("change", nPlaceChanged); $("nYIn").addEventListener("change", nPlaceChanged);
 $("mobXIn").addEventListener("change", mobPlaceChanged); $("mobYIn").addEventListener("change", mobPlaceChanged);
 $("placeX").addEventListener("change", placeChanged); $("placeY").addEventListener("change", placeChanged);
 $("fzUse").addEventListener("click", function(){ setFz(zoom); toast("Card zoom set to " + Math.round(zoom * 100) + "%. Clicking a card now opens at this zoom."); });
@@ -1507,7 +1515,29 @@ $("importHtmlBtn").addEventListener("click", function(){
 
 /* global keys: Ctrl+Z (outside text boxes), up/down to move the selected card */
 /* N = the page goes to the left-most side, same zoom, and a little further down (next line); Shift+N goes back up */
+/* the last box = the selected card's own box, or else the nearest earlier card that has a box on this page */
+function lastBoxRect(){
+  var i = idxOf(state.sel);
+  if(i < 0) i = state.cards.length - 1;
+  for(var k = i; k >= 0; k--){ var c = state.cards[k]; if(c && c.rect && c.src === state.srcId) return c.rect; }
+  return null;
+}
 function nextLine(dir){
+  if(mob && mob.mode === "img"){
+    /* mobile view: X = the photo's left edge on the screen, Y = the bottom line of the last box on the screen */
+    var sw = stage.clientWidth, sh = stage.clientHeight;
+    var left = Math.round(padX - sw * state.nX / 100);
+    var r = dir > 0 ? lastBoxRect() : null, top;
+    if(r) top = Math.round(padY + r[3] * zoom - sh * state.nY / 100);
+    else {
+      var minT = padY, maxT = Math.max(minT, padY + wrap.offsetHeight - sh);
+      top = Math.max(minT, Math.min(maxT, stage.scrollTop + Math.round(sh * state.nStep / 100) * dir));
+    }
+    top = Math.max(0, Math.min(stage.scrollHeight - sh, top));
+    if(Math.abs(left - stage.scrollLeft) < 2 && Math.abs(top - stage.scrollTop) < 2){ toast(r ? "Already on the last box line." : (dir > 0 ? "End of the page." : "Top of the page.")); return; }
+    stage.scrollTo({ left: Math.max(0, left), top: top, behavior: "smooth" });
+    return;
+  }
   var step = Math.round(stage.clientHeight * state.nStep / 100) * dir;
   var l0 = stage.scrollLeft, t0 = stage.scrollTop;
   var minT = padY, maxT = Math.max(minT, padY + wrap.offsetHeight - stage.clientHeight);
@@ -1708,7 +1738,7 @@ function start(){
 load();
 setScale(state.scale || 1);
 showFz();
-$("placeX").value = state.placeX; $("placeY").value = state.placeY; $("placeN").value = state.nStep; $("mobXIn").value = state.mobX; $("mobYIn").value = state.mobY;
+$("placeX").value = state.placeX; $("placeY").value = state.placeY; $("placeN").value = state.nStep; $("mobXIn").value = state.mobX; $("mobYIn").value = state.mobY; $("nXIn").value = state.nX; $("nYIn").value = state.nY;
 showBring();
 refreshSrcSel();
 state.sel = state.cards[0] && state.cards[0].id;
