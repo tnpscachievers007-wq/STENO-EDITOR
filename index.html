@@ -89,7 +89,7 @@
   .mbb.exit{border-color:#d9534f;color:#d9534f;}
   .mb-n{flex:none;min-width:26px;height:26px;border-radius:13px;background:var(--accent);color:#fff;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;padding:0 7px;}
   .mb-img{flex:none;height:36px;max-width:130px;background:#fff;border-radius:6px;border:1px solid var(--border);}
-  .mb-text{flex:1 1 150px;min-width:110px;height:38px;font:inherit;font-size:18px;font-weight:700;padding:0 10px;border-radius:10px;border:1px solid var(--border-strong);background:var(--surface-alt);color:var(--text);}
+  .mb-text{flex:1 0 240px;min-width:240px;height:38px;max-height:100px;line-height:1.25;resize:none;overflow-y:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:18px;font-weight:700;line-height:1.25;padding:7px 10px;border-radius:10px;border:1px solid var(--border-strong);background:var(--surface-alt);color:var(--text);}
   #app.mob{padding:0;gap:0;}
   #app.mob #main{gap:0;}
   #app.mob.mob-img #right{display:none;}
@@ -232,7 +232,7 @@
         <button type="button" class="mbb" id="mbTxtBtn" title="Open the text editor full screen">Text</button>
         <button type="button" class="mbb" id="mbMore" title="All the other tools">⋯</button>
         <button type="button" class="mbb exit" id="mbExit" title="Leave mobile mode">✕ Exit</button>
-        <input type="text" id="mobText" class="mb-text" inputmode="none" enterkeyhint="done" placeholder="(no word)" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+        <textarea id="mobText" class="mb-text" rows="1" inputmode="none" enterkeyhint="done" placeholder="(no word)" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea>
       </div>
       <div id="mobmore">
         <div class="mm-actions">
@@ -1659,16 +1659,24 @@ function updateMobBar(){
   $("mbN").textContent = c ? (i + 1) : "–";
   if(c && c.image){ img.src = c.image; img.style.display = ""; } else { img.removeAttribute("src"); img.style.display = "none"; }
   if(document.activeElement !== mt || mobLastId !== state.sel) mt.value = c ? (c.text || "") : "";
-  mobLastId = state.sel; mt.disabled = !c;
+  mobLastId = state.sel; mt.disabled = !c; growMt();
   $("mbMerge").classList.toggle("on", !!state.mobMerge);
 }
+/* the word box grows with the text (up to about 3 lines, then it scrolls) so a long word or phrase is always visible */
+function growMt(){
+  if(!mt.offsetParent) return;
+  mt.style.height = "auto";
+  var h = Math.max(38, Math.min(100, mt.scrollHeight + 2));
+  mt.style.height = h + "px";
+}
+if(window.ResizeObserver) new ResizeObserver(function(){ growMt(); }).observe(mt);
 /* show the card's real text in the top-row box even if it still has focus */
-function mobSyncText(){ var c = curCard(); mt.value = c ? (c.text || "") : ""; mobSel = { a: null, b: null }; }
+function mobSyncText(){ var c = curCard(); mt.value = c ? (c.text || "") : ""; mobSel = { a: null, b: null }; growMt(); }
 function mobKeepSel(){ mobSel = { a: mt.selectionStart, b: mt.selectionEnd }; }
 ["select", "keyup", "click", "touchend", "focus", "blur"].forEach(function(ev){ mt.addEventListener(ev, mobKeepSel); });
 mt.addEventListener("input", function(){
   var c = curCard(); if(!c) return;
-  c.text = mt.value; mobKeepSel();
+  c.text = mt.value; mobKeepSel(); growMt();
   var inp = document.querySelector('#list .word-row[data-id="' + c.id + '"] input.inline-edit'); if(inp) inp.value = mt.value;
 });
 mt.addEventListener("change", function(){ var c = curCard(); if(!c) return; c.text = mt.value.trim(); save(); updateStatus(); });
