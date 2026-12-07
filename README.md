@@ -30,8 +30,20 @@ After the first visit it also opens with no internet.
 
 - The toolbars are kept short on purpose. **⚙** (above the page) opens the extra settings (card zoom, where boxes are placed, N key step, upscale, display options) and **? Tips** (top right) shows the list of tips. Both stay closed until you open them.
 
+## Mobile mode (📱 Mobile button)
+
+Tap **📱 Mobile** (top bar) for a full-screen landscape view of the page, made for a phone. If your phone does not turn by itself, turn it sideways.
+
+- **Top row:** the current card (number, image and its word, which you can edit), then **Merge**, **Split**, **Join**, **◀ ▶** (previous / next card), **⇤↓** (next line), **↶** (undo), **Text** and **⋯**, and **✕ Exit**.
+- **One finger** drags a box on the page to cut the image for the current card. **Two fingers** zoom (pinch) and move the page. **Double-tap** the page to undo; repeat it to undo several steps.
+- **Merge:** if this card and the next card both have an image, they are joined at once (this one on the left). Otherwise Merge switches on, and the images you drag next are joined into this card, the 1st on the left and the 2nd on the right.
+- **Split:** tap inside the word to put the cursor, then tap Split. The text after the cursor goes to the next card and the texts below move down one.
+- **Join:** the next card's text comes into this card with one space, and the texts below move up one.
+- **Text:** opens the text editor full screen, with all its tools (rows, ▲▼, +, ×, search, A− A+, Words, Import and so on). **← Image** goes back to the page.
+- **⋯** opens every other tool of the editor (zoom, ⌖ Card, Bring card here, Pan, page picker, Paste, + Page image, the ⚙ settings including next card after drag, downloads, and so on).
+
 ## Good to know
 
 - Your cards and page images are saved **in this browser on this device only** (not on GitHub). Use **Download zip** or **HTML to import** as your backup, and to move work to another device.
 - Clearing the browser's site data, or **↺ Reset**, removes the saved work.
-- To update the app later: upload the new `index.html` to the repository (Add file → Upload files, same name replaces it), and change `VERSION` in `sw.js` (for example `strokes-editor-v10`) so installed copies refresh.
+- To update the app later: upload the new `index.html` to the repository (Add file → Upload files, same name replaces it), and change `VERSION` in `sw.js` (for example `strokes-editor-v11`) so installed copies refresh.

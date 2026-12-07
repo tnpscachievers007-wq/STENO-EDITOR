@@ -79,6 +79,39 @@
   .cs-word{flex:1 1 auto;min-width:0;font-size:20px;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .cs-word.empty{font-weight:400;font-size:14px;color:var(--text-soft);}
   .cs-hint{flex:none;font-size:11px;font-weight:600;color:#d97706;text-align:right;}
+  /* ---------- mobile mode ---------- */
+  #left{position:relative;}
+  #ov{touch-action:none;}
+  html,body{overscroll-behavior:none;}
+  #mobbar,#mobtxtbar,#mobmore{display:none;}
+  .mbb{flex:none;min-width:40px;height:38px;padding:0 10px;border-radius:10px;border:1px solid var(--border-strong);background:var(--surface-alt);color:var(--text);font:inherit;font-size:13px;font-weight:600;cursor:pointer;}
+  .mbb.on{background:var(--accent);color:#fff;border-color:transparent;}
+  .mbb.exit{border-color:#d9534f;color:#d9534f;}
+  .mb-n{flex:none;min-width:26px;height:26px;border-radius:13px;background:var(--accent);color:#fff;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;padding:0 7px;}
+  .mb-img{flex:none;height:36px;max-width:130px;background:#fff;border-radius:6px;border:1px solid var(--border);}
+  .mb-text{flex:1 1 150px;min-width:110px;height:38px;font:inherit;font-size:18px;font-weight:700;padding:0 10px;border-radius:10px;border:1px solid var(--border-strong);background:var(--surface-alt);color:var(--text);}
+  #app.mob{padding:0;gap:0;}
+  #app.mob #main{gap:0;}
+  #app.mob.mob-img #right{display:none;}
+  #app.mob.mob-img #left{flex:1 1 auto;border:none;border-radius:0;}
+  #app.mob.mob-img #left > .cardstrip,#app.mob.mob-img #left > .vstatus{display:none !important;}
+  #app.mob.mob-img #stage{touch-action:none;}
+  #app.mob.mob-img #mobbar{display:flex;align-items:center;gap:6px;flex:0 0 auto;overflow-x:auto;scrollbar-width:none;padding:4px calc(8px + env(safe-area-inset-right,0px)) 4px calc(8px + env(safe-area-inset-left,0px));background:var(--surface);border-bottom:1px solid var(--border);}
+  #app.mob.mob-img #mobbar::-webkit-scrollbar{display:none;}
+  #mobmore.open{display:block;position:absolute;z-index:30;top:50px;left:6px;right:6px;max-height:calc(100% - 58px);overflow:auto;background:var(--surface);border:1px solid var(--border-strong);border-radius:14px;padding:8px;box-shadow:0 10px 30px rgba(0,0,0,.4);}
+  #mobmore .mm-actions{display:flex;flex-wrap:wrap;gap:6px;padding:4px;}
+  #mobmore .topbar,#mobmore .vbar{flex-wrap:wrap;overflow:visible;border:none;padding:4px;}
+  #mobmore .topbar .ttl{display:none;}
+  #mobmore .vset{display:none;}
+  #mobmore .vset.open{display:flex;}
+  #app.mob.mob-txt #left{display:none;}
+  #app.mob.mob-txt #right{flex:1 1 auto;padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px);}
+  #app.mob.mob-txt #mobtxtbar{display:flex;align-items:center;gap:8px;padding:6px 8px;flex:0 0 auto;background:var(--surface);border-bottom:1px solid var(--border);}
+  #mobtxtbar .mt-title{display:none;}
+  #mobtxtbar .topbar{flex:1 1 auto;min-width:0;flex-wrap:nowrap;overflow-x:auto;padding:0;scrollbar-width:none;}
+  #mobtxtbar .topbar::-webkit-scrollbar{display:none;}
+  #mobtxtbar .topbar .ttl{display:none;}
+  #app.mob #mobBtn{display:none;}
   #drag.ctl{border-color:#f59e0b;background:rgba(245,158,11,.2);}
   #stage{flex:1 1 auto;min-height:0;overflow:auto;background:var(--stage);position:relative;overscroll-behavior:contain;}
   #pad{display:inline-block;vertical-align:top;box-sizing:content-box;}
@@ -167,6 +200,7 @@
 <div id="app">
   <div class="topbar">
     <div class="ttl">✏️ Stroke cards editor <span id="count"></span></div>
+    <button class="btn small" id="mobBtn" title="Mobile mode: full-screen landscape page with the current card on top, Merge / Split / Join buttons, two-finger zoom and double-tap undo">📱 Mobile</button>
     <div class="grp">
       <button class="btn secondary small" id="smaller" title="Smaller rows">A−</button>
       <button class="btn secondary small" id="bigger" title="Bigger rows">A+</button>
@@ -184,6 +218,29 @@
   <div id="main">
     <!-- LEFT: source page -->
     <div class="pane" id="left">
+      <div id="mobbar">
+        <span class="mb-n" id="mbN">1</span>
+        <img class="mb-img" id="mbImg" alt="">
+        <input type="text" id="mobText" class="mb-text" placeholder="(no word)" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+        <button type="button" class="mbb" id="mbMerge" title="Merge: if this card and the next card both have an image they are joined now (this one on the left). Otherwise it switches on merging: the images you drag next are joined into this card, 1st on the left.">Merge</button>
+        <button type="button" class="mbb" id="mbSplit" title="Put the cursor inside the text, then tap Split: the text after the cursor goes to the next card and the texts below move down one.">Split</button>
+        <button type="button" class="mbb" id="mbJoin" title="The next card's text comes into this card (one space between) and the texts below move up one.">Join</button>
+        <button type="button" class="mbb" id="mbPrev" title="Previous card">◀</button>
+        <button type="button" class="mbb" id="mbNext" title="Next card">▶</button>
+        <button type="button" class="mbb" id="mbLine" title="Next line: page to the left-most side, a little further down">⇤↓</button>
+        <button type="button" class="mbb" id="mbUndo" title="Undo (or double-tap the page)">↶</button>
+        <button type="button" class="mbb" id="mbTxtBtn" title="Open the text editor full screen">Text</button>
+        <button type="button" class="mbb" id="mbMore" title="All the other tools">⋯</button>
+        <button type="button" class="mbb exit" id="mbExit" title="Leave mobile mode">✕ Exit</button>
+      </div>
+      <div id="mobmore">
+        <div class="mm-actions">
+          <button type="button" class="mbb" id="mmDown">⇤↓ Next line</button>
+          <button type="button" class="mbb" id="mmUp">⇤↑ Previous line</button>
+          <button type="button" class="mbb" id="mmUndo">↶ Undo</button>
+          <button type="button" class="mbb" id="mmFit">Fit page</button>
+        </div>
+      </div>
       <div class="vbar">
         <button class="btn secondary small" id="zOut" title="Zoom out">−</button>
         <button class="btn secondary small" id="zIn" title="Zoom in">+</button>
@@ -215,6 +272,11 @@
 
     <!-- RIGHT: editor -->
     <div class="pane" id="right">
+      <div id="mobtxtbar">
+        <button type="button" class="mbb" id="mtBack">← Image</button>
+        <span class="mt-title">Text editor</span>
+        <button type="button" class="mbb exit" id="mtExit">✕ Exit</button>
+      </div>
       <div class="ed-tips"><b>Click a card</b> to select it (the page stays where it is) &nbsp;·&nbsp; <b>double-click a card</b> to jump to where it was cut &nbsp;·&nbsp; <b>drag on the page</b> to replace its image &nbsp;·&nbsp; <b>click a box on the page</b> to put that image in the row below the selected row and show it at the Place at spot &nbsp;·&nbsp; <b>⇄ Merge with next</b> puts this image on the left and the next row's image on the right &nbsp;·&nbsp; <b>mouse wheel</b> on the page zooms &nbsp;·&nbsp; <b>right-click drag</b> on the page moves it (hand) &nbsp;·&nbsp; <b>↑ / ↓</b> move between rows &nbsp;·&nbsp; <b>N</b> or <b>Space</b> page to the left-most side, same zoom, a little further down (Alt+N inside a text box; Shift goes back up) &nbsp;·&nbsp; <b>Ctrl+drag</b> on the page: the 1st image goes to the card, the 2nd Ctrl+drag merges into it on the right &nbsp;·&nbsp; <b>Alt+↑ / Alt+↓</b> join text up / down &nbsp;·&nbsp; <b>Enter</b> split at cursor &nbsp;·&nbsp; <b>Backspace</b> at start joins up &nbsp;·&nbsp; <b>Ctrl+Z</b> undo</div>
       <input type="text" id="search" placeholder="Search words… (matching rows get a red outline)">
       <div class="status-text" id="searchStatus"></div>
@@ -465,7 +527,7 @@ function updateStrip(){
 }
 $("cardstrip").addEventListener("click", function(){ if(state.sel) rowToTop(state.sel); });
 function updateStatus(){
-  updateStrip();
+  updateStrip(); if(mob) updateMobBar();
   var c = curCard(), i = idxOf(state.sel), el = $("vstatus");
   if(srcById(state.srcId).placeholder){ el.innerHTML = "Start here: <b>+ Page image</b>, <b>Paste</b> (Ctrl+V) or drop a photo on this area, then <b>＋ Words</b> to paste your words, then select a card and <b>drag on the page</b> to cut its stroke."; return; }
   if(!c){ el.innerHTML = "Select a card on the right, then <b>drag on the page</b> to cut its image."; return; }
@@ -487,9 +549,45 @@ function toImg(e){
   var r = wrap.getBoundingClientRect();
   return { x: Math.max(0, Math.min(imgW, (e.clientX - r.left) / r.width * imgW)), y: Math.max(0, Math.min(imgH, (e.clientY - r.top) / r.height * imgH)) };
 }
+/* touch: two fingers = zoom + move the page (pinch); in mobile mode a quick double-tap = undo */
+var touches = {}, pinch = null, pinchLock = false, lastTap = null;
+function startPinch(){
+  var ids = Object.keys(touches), a = touches[ids[0]], b = touches[ids[1]];
+  drag = null; dragEl.style.display = "none"; dragEl.classList.remove("ctl"); hov.style.display = "none";
+  var r = stage.getBoundingClientRect(), mx = (a.x + b.x) / 2 - r.left, my = (a.y + b.y) / 2 - r.top;
+  pinch = { d0: Math.max(10, Math.hypot(a.x - b.x, a.y - b.y)), z0: zoom, ax: (stage.scrollLeft + mx - padX) / zoom, ay: (stage.scrollTop + my - padY) / zoom };
+  pinchLock = true;
+}
+function touchEnd(e){
+  if(e.pointerType !== "touch") return false;
+  delete touches[e.pointerId];
+  if(pinch && Object.keys(touches).length < 2) pinch = null;
+  var was = pinchLock;
+  if(!Object.keys(touches).length) pinchLock = false;
+  return was;                       /* fingers of a pinch never cut or tap */
+}
+function tapAt(p){
+  var best = boxAt(p);
+  if(!best) return;
+  var cur = curCard();
+  if(state.bring && cur && cur.id !== best.id){ bringImage(best.id, cur.id); }
+  else if(state.bring && cur && cur.id === best.id){ toast("That is the selected row\u2019s own image. Click a different box."); }
+  else selectCard(best.id, { fromView: true, go: true, keepZoom: true });
+}
+function mobTap(p, cx, cy){
+  var now = Date.now();
+  if(lastTap && now - lastTap.t < 340 && Math.hypot(cx - lastTap.x, cy - lastTap.y) < 40){ clearTimeout(lastTap.timer); lastTap = null; undo(); return; }
+  lastTap = { t: now, x: cx, y: cy, timer: setTimeout(function(){ lastTap = null; tapAt(p); }, 320) };
+}
 ov.addEventListener("pointerdown", function(e){
   if(e.button === 1) return;
   ov.setPointerCapture(e.pointerId);
+  if(mob && $("mobmore").classList.contains("open")){ $("mobmore").classList.remove("open"); return; }
+  if(e.pointerType === "touch"){
+    touches[e.pointerId] = { x: e.clientX, y: e.clientY };
+    if(Object.keys(touches).length >= 2){ startPinch(); return; }
+    if(pinchLock) return;
+  }
   if(panMode || e.button === 2){
     drag = { pan: true, sx: e.clientX, sy: e.clientY, l: stage.scrollLeft, t: stage.scrollTop };
     ov.style.cursor = "grabbing"; return;
@@ -500,9 +598,21 @@ ov.addEventListener("pointerdown", function(e){
 ov.addEventListener("contextmenu", function(e){ e.preventDefault(); });
 stage.addEventListener("contextmenu", function(e){ e.preventDefault(); });
 ov.addEventListener("pointermove", function(e){
+  if(e.pointerType === "touch" && touches[e.pointerId]){
+    touches[e.pointerId].x = e.clientX; touches[e.pointerId].y = e.clientY;
+    if(pinch){
+      var ids = Object.keys(touches);
+      if(ids.length >= 2){
+        var a = touches[ids[0]], b = touches[ids[1]], r = stage.getBoundingClientRect();
+        applyZoom(pinch.z0 * Math.hypot(a.x - b.x, a.y - b.y) / pinch.d0, { x: pinch.ax, y: pinch.ay, px: (a.x + b.x) / 2 - r.left, py: (a.y + b.y) / 2 - r.top });
+      }
+      return;
+    }
+    if(pinchLock) return;
+  }
   if(!drag){ showHover(e); return; }
   if(drag.pan){ stage.scrollLeft = drag.l - (e.clientX - drag.sx); stage.scrollTop = drag.t - (e.clientY - drag.sy); return; }
-  if(!drag.moved && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 5) return;
+  if(!drag.moved && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < (e.pointerType === "touch" ? 12 : 5)) return;
   drag.moved = true;
   if(e.ctrlKey || e.metaKey) drag.ctrl = true;
   dragEl.classList.toggle("ctl", !!drag.ctrl);
@@ -592,22 +702,19 @@ function endDrag(e, cancel){
   ov.style.cursor = "";
   if(d.pan || cancel) return;
   if(!d.moved){
-    // a simple click: pick the nearest box under the pointer (boxes can overlap)
-    var best = boxAt(toImg(e));
-    if(!best) return;
-    var cur = curCard();
-    if(state.bring && cur && cur.id !== best.id){ bringImage(best.id, cur.id); }
-    else if(state.bring && cur && cur.id === best.id){ toast("That is the selected row\u2019s own image. Click a different box."); }
-    else selectCard(best.id, { fromView: true, go: true, keepZoom: true });
+    // a simple click or tap: pick the nearest box under the pointer (boxes can overlap)
+    var p = toImg(e);
+    if(mob && mob.mode === "img" && e.pointerType === "touch"){ mobTap(p, e.clientX, e.clientY); return; }
+    tapAt(p);
     return;
   }
   var x0 = Math.round(Math.min(d.x0, d.x1)), y0 = Math.round(Math.min(d.y0, d.y1));
   var x1 = Math.round(Math.max(d.x0, d.x1)), y1 = Math.round(Math.max(d.y0, d.y1));
   if(x1 - x0 < 12 || y1 - y0 < 12){ toast("That selection is too small."); return; }
-  assignCrop(x0, y0, x1, y1, !!d.ctrl);
+  assignCrop(x0, y0, x1, y1, !!d.ctrl || !!state.mobMerge);
 }
-ov.addEventListener("pointerup", function(e){ endDrag(e, false); });
-ov.addEventListener("pointercancel", function(e){ endDrag(e, true); });
+ov.addEventListener("pointerup", function(e){ if(touchEnd(e)) return; endDrag(e, false); });
+ov.addEventListener("pointercancel", function(e){ touchEnd(e); endDrag(e, true); });
 
 function assignCrop(x0, y0, x1, y1, ctrl){
   if(srcById(state.srcId).placeholder){ toast("Add a page image first (+ Page image, Ctrl+V to paste, or drop a photo on the page area)."); return; }
@@ -627,7 +734,7 @@ function assignCrop(x0, y0, x1, y1, ctrl){
         A.rect = (A.rect && A.src === state.srcId) ? [Math.min(A.rect[0], rect[0]), Math.min(A.rect[1], rect[1]), Math.max(A.rect[2], rect[2]), Math.max(A.rect[3], rect[3])] : rect.slice();
         A.src = state.srcId; A.image = joined; state.ctrlN = (state.ctrlN || 1) + 1;
         if($("nextChk").checked){
-          state.ctrlCard = null;
+          state.ctrlCard = null; state.mobMerge = false;
           if(k === state.cards.length - 1){ var nb = blank(); state.cards.push(nb); nid = nb.id; state.sel = nb.id; }
         }
       });
@@ -750,6 +857,7 @@ $("left").addEventListener("drop", function(e){ e.preventDefault(); var f = e.da
    ============================================================ */
 function selectCard(id, opts){
   if(state.ctrlCard && state.ctrlCard !== id) state.ctrlCard = null;
+  if(state.mobMerge && state.sel !== id) state.mobMerge = false;
   opts = opts || {};
   var c = state.cards[idxOf(id)];
   if(!c) return;
@@ -1352,7 +1460,7 @@ document.addEventListener("keydown", function(e){
   if(e.altKey && !e.ctrlKey && !e.metaKey && (e.key === "n" || e.key === "N")){ e.preventDefault(); nextLine(e.shiftKey ? -1 : 1); return; }
   if(isTyping(e.target)) return;
   /* N or Space: the page goes to the left-most side, same zoom, a little further down (Shift = back up) */
-  if(!e.ctrlKey && !e.metaKey && !e.altKey && (e.key === "n" || e.key === "N" || e.key === " ") && !modalOpen()){
+  if(!e.ctrlKey && !e.metaKey && !e.altKey && (e.key === "n" || e.key === "N" || e.key === " ") && !modalOpen() && !(mob && mob.mode === "txt")){
     e.preventDefault();
     var ae = document.activeElement;
     if(ae && ae !== document.body && /^(BUTTON|INPUT|SELECT)$/.test(ae.tagName)) ae.blur();   /* so Space does not press the last button again */
@@ -1369,6 +1477,141 @@ document.addEventListener("keyup", function(e){
   if(e.key === " " && !isTyping(e.target) && !e.ctrlKey && !e.metaKey && !e.altKey && !modalOpen()) e.preventDefault();
 });
 window.addEventListener("resize", function(){ if(zoom < fitZoom()) applyZoom(fitZoom()); });
+
+
+/* ============================ MOBILE MODE ============================ */
+var mob = null, mobSel = { a: null, b: null }, mobLastId = null;
+var appEl = $("app"), leftEl = $("left"), rightEl = $("right"), mainEl = $("main"), moreEl = $("mobmore");
+var topbarEl = document.querySelector(".topbar"), vbarEl = document.querySelector("#left .vbar"), vsetEl = $("vset"), mt = $("mobText");
+/* the existing toolbars are MOVED (not copied) so every old feature keeps working in mobile mode */
+function mobPlace(mode){
+  if(mode === "img"){ moreEl.appendChild(topbarEl); moreEl.appendChild(vbarEl); moreEl.appendChild(vsetEl); }
+  else if(mode === "txt"){ $("mobtxtbar").insertBefore(topbarEl, $("mtExit")); }
+  else { appEl.insertBefore(topbarEl, mainEl); leftEl.insertBefore(vbarEl, moreEl.nextSibling); leftEl.insertBefore(vsetEl, $("cardstrip")); }
+}
+function mobRefit(){
+  applyZoom(fitZoom()); stage.scrollTo(0, 0);
+  var c = curCard();
+  if(c && c.rect && c.src === state.srcId) focusRect(c.rect, false, false);
+}
+function mobEnter(){
+  if(mob) return;
+  mob = { mode: "img", fs: false, view: null };
+  appEl.classList.add("mob", "mob-img"); mobPlace("img");
+  var d = document.documentElement, pr = null;
+  try{ pr = d.requestFullscreen ? d.requestFullscreen() : (d.webkitRequestFullscreen ? d.webkitRequestFullscreen() : null); }catch(e){}
+  var coarse = window.matchMedia && matchMedia("(pointer:coarse)").matches;
+  function lock(){
+    var note = function(){ if(coarse) toast("Turn your phone sideways for landscape."); };
+    try{ var o = screen.orientation && screen.orientation.lock ? screen.orientation.lock("landscape") : null; if(o && o.catch) o.catch(note); else if(!o) note(); }catch(e){ note(); }
+  }
+  if(pr && pr.then){ pr.then(function(){ if(mob) mob.fs = true; lock(); }, lock); } else lock();
+  setTimeout(mobRefit, 300);
+  updateMobBar();
+  toast("Mobile mode: two fingers zoom, double-tap undoes.");
+}
+function mobExit(){
+  if(!mob) return;
+  mob = null; state.mobMerge = false;
+  moreEl.classList.remove("open");
+  appEl.classList.remove("mob", "mob-img", "mob-txt"); mobPlace("normal");
+  try{ if(screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); }catch(e){}
+  try{ if(document.fullscreenElement) document.exitFullscreen(); else if(document.webkitFullscreenElement && document.webkitExitFullscreen) document.webkitExitFullscreen(); }catch(e){}
+  setTimeout(function(){ applyZoom(Math.max(fitZoom(), zoom)); }, 200);
+}
+document.addEventListener("fullscreenchange", function(){ if(mob && mob.fs && !document.fullscreenElement) mobExit(); });
+function mobShowText(){
+  if(!mob) return;
+  mob.view = { z: zoom, l: stage.scrollLeft, t: stage.scrollTop };
+  moreEl.classList.remove("open"); mob.mode = "txt";
+  appEl.classList.remove("mob-img"); appEl.classList.add("mob-txt"); mobPlace("txt");
+  setTimeout(function(){ if(state.sel) rowToTop(state.sel); }, 80);
+}
+function mobShowImage(){
+  if(!mob) return;
+  mob.mode = "img";
+  appEl.classList.remove("mob-txt"); appEl.classList.add("mob-img"); mobPlace("img");
+  setTimeout(function(){ if(mob && mob.view){ applyZoom(mob.view.z); stage.scrollLeft = mob.view.l; stage.scrollTop = mob.view.t; } updateMobBar(); }, 100);
+}
+function updateMobBar(){
+  if(!mob) return;
+  var c = curCard(), i = idxOf(state.sel), img = $("mbImg");
+  $("mbN").textContent = c ? (i + 1) : "–";
+  if(c && c.image){ img.src = c.image; img.style.display = ""; } else { img.removeAttribute("src"); img.style.display = "none"; }
+  if(document.activeElement !== mt || mobLastId !== state.sel) mt.value = c ? (c.text || "") : "";
+  mobLastId = state.sel; mt.disabled = !c;
+  $("mbMerge").classList.toggle("on", !!state.mobMerge);
+}
+/* show the card's real text in the top-row box even if it still has focus */
+function mobSyncText(){ var c = curCard(); mt.value = c ? (c.text || "") : ""; mobSel = { a: null, b: null }; }
+function mobKeepSel(){ mobSel = { a: mt.selectionStart, b: mt.selectionEnd }; }
+["select", "keyup", "click", "touchend", "focus", "blur"].forEach(function(ev){ mt.addEventListener(ev, mobKeepSel); });
+mt.addEventListener("input", function(){
+  var c = curCard(); if(!c) return;
+  c.text = mt.value; mobKeepSel();
+  var inp = document.querySelector('#list .word-row[data-id="' + c.id + '"] input.inline-edit'); if(inp) inp.value = mt.value;
+});
+mt.addEventListener("change", function(){ var c = curCard(); if(!c) return; c.text = mt.value.trim(); save(); updateStatus(); });
+mt.addEventListener("keydown", function(e){ if(e.key === "Enter"){ e.preventDefault(); mobSplit(); } });
+function mobStep(dir){
+  var i = idxOf(state.sel), n = state.cards[i + dir];
+  if(!n){ toast(dir > 0 ? "That is the last card." : "That is the first card."); return; }
+  selectCard(n.id, { go: true, keepZoom: true, toTop: true });
+}
+/* Split: the text after the cursor becomes the next card's text; all the texts below move down one (images never move) */
+function mobSplit(){
+  var c = curCard(); if(!c) return;
+  var i = idxOf(c.id), W = state.cards, v = mt.value, focused = document.activeElement === mt;
+  var a = focused ? mt.selectionStart : mobSel.a, b = focused ? mt.selectionEnd : mobSel.b;
+  if(a == null){ toast("Tap inside the text first to put the cursor where it should split."); return; }
+  var left = v.slice(0, a).replace(/\s+$/, ""), right = v.slice(b).replace(/^\s+/, "");
+  mutate("Split: the text after the cursor moved to the next card; the texts below moved down one.", function(){
+    W[i].text = left; W.push(blank());
+    for(var j = W.length - 1; j > i + 1; j--) W[j].text = W[j - 1].text;
+    W[i + 1].text = right;
+  });
+  mobSyncText();
+}
+/* Join: the next card's text comes into this card with one space; the texts below move up one */
+function mobJoin(){
+  var c = curCard(); if(!c) return;
+  var i = idxOf(c.id), n = state.cards[i + 1];
+  if(!n || !(n.text || "").trim()){ toast("The next card has no text to join."); return; }
+  textUp(i + 1, n.text);
+  mobSyncText();
+  toast("Joined: the next card's text is now in this card.", undo);
+}
+/* Merge: both images present -> join them now; otherwise switch merging on (the next drags join this card, 1st on the left) */
+function mobMergeBtn(){
+  var c = curCard(); if(!c){ toast("Select a card first."); return; }
+  var i = idxOf(c.id), n = state.cards[i + 1];
+  if(c.image && n && n.image){ mergeWithNext(c.id); return; }
+  state.mobMerge = !state.mobMerge;
+  if(state.mobMerge){
+    if(c.image){ state.ctrlCard = c.id; state.ctrlN = 1; } else state.ctrlCard = null;
+    toast(c.image ? "Merge on: drag the next image and it joins this card on the right." : "Merge on: drag the 1st image, then the 2nd; they are merged into this card.");
+  } else { state.ctrlCard = null; toast("Merge off."); }
+  updateMobBar(); updateStrip();
+}
+$("mobBtn").addEventListener("click", mobEnter);
+$("mbExit").addEventListener("click", mobExit);
+$("mtExit").addEventListener("click", mobExit);
+$("mbTxtBtn").addEventListener("click", mobShowText);
+$("mtBack").addEventListener("click", mobShowImage);
+$("mbMore").addEventListener("click", function(){ moreEl.classList.toggle("open"); });
+$("mbMerge").addEventListener("click", mobMergeBtn);
+$("mbSplit").addEventListener("click", mobSplit);
+$("mbJoin").addEventListener("click", mobJoin);
+$("mbPrev").addEventListener("click", function(){ mobStep(-1); });
+$("mbNext").addEventListener("click", function(){ mobStep(1); });
+$("mbLine").addEventListener("click", function(){ nextLine(1); });
+$("mbUndo").addEventListener("click", undo);
+$("mmDown").addEventListener("click", function(){ moreEl.classList.remove("open"); nextLine(1); });
+$("mmUp").addEventListener("click", function(){ moreEl.classList.remove("open"); nextLine(-1); });
+$("mmUndo").addEventListener("click", function(){ undo(); });
+$("mmFit").addEventListener("click", function(){ $("zFit").click(); });
+/* buttons must not steal the cursor from the text box before Split / Join read it */
+["mbSplit", "mbJoin"].forEach(function(id){ $(id).addEventListener("pointerdown", function(e){ if(document.activeElement === mt) e.preventDefault(); }); });
 
 /* ---------- start ---------- */
 function start(){
