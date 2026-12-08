@@ -228,7 +228,7 @@
         <img class="mb-img" id="mbImg" alt="">
         <button type="button" class="mbb" id="mbMerge" title="Merge: if this card and the next card both have an image they are joined now (this one on the left). Otherwise it switches on merging: the next box you drag is joined to the PREVIOUS card's image, on its right.">Merge</button>
         <button type="button" class="mbb" id="mbSplit" title="Put the cursor inside the text, then tap Split: the text after the cursor goes to the next card and the texts below move down one.">Split</button>
-        <button type="button" class="mbb" id="mbJoin" title="The next card's text comes into this card (one space between) and the texts below move up one.">Join</button>
+        <button type="button" class="mbb" id="mbJoin" title="This card's text goes up into the card above (one space between) and the texts below move up one.">Join</button>
         <button type="button" class="mbb" id="mbPrev" title="Previous card">◀</button>
         <button type="button" class="mbb" id="mbNext" title="Next card">▶</button>
         <button type="button" class="mbb" id="mbLine" title="Next line: photo left edge on the X line, bottom of the last box on the Y line (set in the settings)">⇤↓</button>
@@ -607,6 +607,13 @@ function tapAt(p){
   else selectCard(best.id, { fromView: true, go: true, keepZoom: true });
 }
 /* taps in mobile mode: 1 = select / bring the box, 2 = Space bar (next line), 3 = switch between "one finger moves the page" and "one finger cuts a box" */
+/* mobile view: touch inside a box and that card is selected, so its text comes into the text area (the page stays where it is) */
+function mobSelectAt(p){
+  var best = boxAt(p);
+  if(!best) return;
+  if(best.id !== state.sel) selectCard(best.id, { fromView: true });
+  mobSyncText();
+}
 var tapSeq = null;
 function mobTap(p, cx, cy, moving){
   var now = Date.now();
@@ -615,7 +622,7 @@ function mobTap(p, cx, cy, moving){
   var seq = tapSeq; seq.p = p || seq.p; seq.moving = !!moving;
   seq.timer = setTimeout(function(){
     if(tapSeq === seq) tapSeq = null;
-    if(seq.n === 1){ if(!seq.moving && seq.p) tapAt(seq.p); }
+    if(seq.n === 1){ if(seq.p) mobSelectAt(seq.p); }
     else if(seq.n === 2) nextLine(1);
     else mobToggleMove();
   }, 320);
@@ -746,7 +753,7 @@ function endDrag(e, cancel){
   if(e && (e.ctrlKey || e.metaKey)) d.ctrl = true;
   ov.style.cursor = "";
   if(d.pan){
-    if(mob && mob.mode === "img" && e && e.pointerType === "touch" && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < 12) mobTap(null, e.clientX, e.clientY, true);
+    if(mob && mob.mode === "img" && e && e.pointerType === "touch" && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < 12) mobTap(toImg(e), e.clientX, e.clientY, true);
     return;
   }
   if(cancel) return;
@@ -1776,14 +1783,18 @@ function rowMerge(i){
   textUp(i + 1, n.text);
   toast("Merged: the next card's text is now in this card.", undo);
 }
-/* Join: the next card's text comes into this card with one space; the texts below move up one */
+/* Join: this card's text goes up into the card above (one space between); the texts below move up one */
 function mobJoin(){
   var c = curCard(); if(!c) return;
-  var i = idxOf(c.id), n = state.cards[i + 1];
-  if(!n || !(n.text || "").trim()){ toast("The next card has no text to join."); return; }
-  textUp(i + 1, n.text);
+  var i = idxOf(c.id), P = state.cards[i - 1];
+  if(!P){ toast("This is the first card. There is no card above."); return; }
+  var cur = (c.text || "").trim();
+  if(!cur){ toast("This card has no text to join."); return; }
+  var pid = P.id;
+  textUp(i, cur);
+  selectCard(pid, { fromView: true });
   mobSyncText();
-  toast("Joined: the next card's text is now in this card.", undo);
+  toast("Joined: this card's text is now in the card above.", undo);
 }
 /* Merge: both images present -> join them now; otherwise switch merging on (the next drags join this card, 1st on the left) */
 function mobMergeBtn(){
