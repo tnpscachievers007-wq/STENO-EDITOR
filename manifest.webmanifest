@@ -1,8 +1,8 @@
 {
   "name": "Strokes Editor",
-  "short_name": "Strokes",
-  "description": "Cut shorthand strokes from a page photo and match them with words.",
-  "start_url": "./index.html",
+  "short_name": "Strokes Editor",
+  "description": "Cut shorthand strokes from a page image and match them with words.",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",

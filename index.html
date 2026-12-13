@@ -89,7 +89,14 @@
   .mbb.exit{border-color:#d9534f;color:#d9534f;}
   .mb-n{flex:none;min-width:26px;height:26px;border-radius:13px;background:var(--accent);color:#fff;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;padding:0 7px;}
   .mb-img{flex:none;height:36px;max-width:130px;background:#fff;border-radius:6px;border:1px solid var(--border);}
-  .mb-text{flex:1 0 240px;min-width:240px;height:38px;max-height:100px;line-height:1.25;resize:none;overflow-y:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:18px;font-weight:700;line-height:1.25;padding:7px 10px;border-radius:10px;border:1px solid var(--border-strong);background:var(--surface-alt);color:var(--text);}
+  .mb-textbox{flex:1 0 240px;display:flex;align-items:center;gap:2px;min-width:0;}
+  .mb-textbox.sized{flex:0 0 auto;}
+  .mb-grip{flex:none;width:26px;height:38px;padding:0;border-radius:8px;border:1px dashed var(--border-strong);background:var(--surface-alt);color:var(--text-soft);font:inherit;font-size:15px;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;}
+  .mb-grip.mb-size{cursor:ew-resize;width:22px;}
+  .mb-textbox.moving{opacity:.45;}
+  .mb-textbox.moving .mb-grip,.mb-grip.active{border-color:var(--accent);color:var(--accent);}
+  #mbDrop{display:none;position:fixed;width:4px;border-radius:2px;background:#f59e0b;z-index:60;pointer-events:none;}
+  .mb-text{flex:1 1 auto;width:100%;min-width:0;height:38px;max-height:100px;line-height:1.25;resize:none;overflow-y:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:18px;font-weight:700;line-height:1.25;padding:7px 10px;border-radius:10px;border:1px solid var(--border-strong);background:var(--surface-alt);color:var(--text);}
   #app.mob{padding:0;gap:0;}
   #app.mob #main{gap:0;}
   #app.mob.mob-img #right{display:none;}
@@ -226,9 +233,9 @@
       <div id="mobbar">
         <span class="mb-n" id="mbN">1</span>
         <img class="mb-img" id="mbImg" alt="">
-        <button type="button" class="mbb" id="mbMerge" title="Merge: if this card and the next card both have an image they are joined now (this one on the left). Otherwise it switches on merging: the next box you drag is joined to the PREVIOUS card's image, on its right.">Merge</button>
-        <button type="button" class="mbb" id="mbSplit" title="Put the cursor inside the text, then tap Split: the text after the cursor goes to the next card and the texts below move down one.">Split</button>
-        <button type="button" class="mbb" id="mbJoin" title="This card's text goes up into the card above (one space between) and the texts below move up one.">Join</button>
+        <button type="button" class="mbb" id="mbMerge" title="(Key A) Merge: if this card and the next card both have an image they are joined now (this one on the left). Otherwise it switches on merging: the next box you drag is joined to the PREVIOUS card's image, on its right.">Merge</button>
+        <button type="button" class="mbb" id="mbSplit" title="(Key S) Put the cursor inside the text, then tap Split: the text after the cursor goes to the next card and the texts below move down one.">Split</button>
+        <button type="button" class="mbb" id="mbJoin" title="(Key D) This card's text goes up into the card above (one space between) and the texts below move up one.">Join</button>
         <button type="button" class="mbb" id="mbPrev" title="Previous card">◀</button>
         <button type="button" class="mbb" id="mbNext" title="Next card">▶</button>
         <button type="button" class="mbb" id="mbLine" title="Next line: photo left edge on the X line, bottom of the last box on the Y line (set in the settings)">⇤↓</button>
@@ -236,14 +243,20 @@
         <button type="button" class="mbb" id="mbTxtBtn" title="Open the text editor full screen">Text</button>
         <button type="button" class="mbb" id="mbMore" title="All the other tools">⋯</button>
         <button type="button" class="mbb exit" id="mbExit" title="Leave mobile mode">✕ Exit</button>
-        <textarea id="mobText" class="mb-text" rows="1" inputmode="none" enterkeyhint="done" placeholder="(no word)" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea>
+        <div class="mb-textbox" id="mbTextBox">
+          <button type="button" class="mb-grip" id="mbGrip" title="Hold and drag to move the text box anywhere in this row" aria-label="Move the text box">⠿</button>
+          <textarea id="mobText" class="mb-text" rows="1" inputmode="none" enterkeyhint="done" placeholder="(no word)" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea>
+          <button type="button" class="mb-grip mb-size" id="mbSize" title="Drag left or right to make the text box narrower or wider" aria-label="Resize the text box">↔</button>
+        </div>
       </div>
+      <div id="mbDrop"></div>
       <div id="mobmore">
         <div class="mm-actions">
           <button type="button" class="mbb" id="mmDown">⇤↓ Next line</button>
           <button type="button" class="mbb" id="mmUp">⇤↑ Previous line</button>
           <button type="button" class="mbb" id="mmUndo">↶ Undo</button>
           <button type="button" class="mbb" id="mmFit">Fit page</button>
+          <button type="button" class="mbb" id="mmTxtReset">Reset text box</button>
         </div>
       </div>
       <div class="vbar">
@@ -284,7 +297,7 @@
         <span class="mt-title">Text editor</span>
         <button type="button" class="mbb exit" id="mtExit">✕ Exit</button>
       </div>
-      <div class="ed-tips"><b>Click a card</b> to select it (the page stays where it is) &nbsp;·&nbsp; <b>double-click a card</b> to jump to where it was cut &nbsp;·&nbsp; <b>drag on the page</b> to replace its image &nbsp;·&nbsp; <b>click a box on the page</b> to put that image in the row below the selected row and show it at the Place at spot &nbsp;·&nbsp; <b>⇄ Merge with next</b> puts this image on the left and the next row's image on the right &nbsp;·&nbsp; <b>mouse wheel</b> on the page zooms &nbsp;·&nbsp; <b>right-click drag</b> on the page moves it (hand) &nbsp;·&nbsp; <b>↑ / ↓</b> move between rows &nbsp;·&nbsp; <b>N</b> or <b>Space</b> page to the left-most side, same zoom, a little further down (Alt+N inside a text box; Shift goes back up) &nbsp;·&nbsp; <b>Mobile view</b>: triple-tap the page switches between moving the page with one finger and cutting boxes &nbsp;·&nbsp; <b>Ctrl+drag</b> on the page: the 1st image goes to the card, the 2nd Ctrl+drag merges into it on the right &nbsp;·&nbsp; <b>Alt+↑ / Alt+↓</b> join text up / down &nbsp;·&nbsp; <b>Enter</b> split at cursor &nbsp;·&nbsp; <b>Backspace</b> at start joins up &nbsp;·&nbsp; <b>Ctrl+Z</b> undo</div>
+      <div class="ed-tips"><b>Keys:</b> <b>A</b> merge images &nbsp;·&nbsp; <b>S</b> split text at the cursor &nbsp;·&nbsp; <b>D</b> join text into the card above (inside a text box use <b>Alt+A / S / D</b>, or press <b>Esc</b> first) &nbsp;·&nbsp; <b>Click a card</b> to select it (the page stays where it is) &nbsp;·&nbsp; <b>double-click a card</b> to jump to where it was cut &nbsp;·&nbsp; <b>drag on the page</b> to replace its image &nbsp;·&nbsp; <b>click a box on the page</b> to put that image in the row below the selected row and show it at the Place at spot &nbsp;·&nbsp; <b>⇄ Merge with next</b> puts this image on the left and the next row's image on the right &nbsp;·&nbsp; <b>mouse wheel</b> on the page zooms &nbsp;·&nbsp; <b>right-click drag</b> on the page moves it (hand) &nbsp;·&nbsp; <b>↑ / ↓</b> move between rows &nbsp;·&nbsp; <b>N</b> or <b>Space</b> page to the left-most side, same zoom, a little further down (Alt+N inside a text box; Shift goes back up) &nbsp;·&nbsp; <b>Mobile view</b>: triple-tap the page switches between moving the page with one finger and cutting boxes &nbsp;·&nbsp; <b>Ctrl+drag</b> on the page: the 1st image goes to the card, the 2nd Ctrl+drag merges into it on the right &nbsp;·&nbsp; <b>Alt+↑ / Alt+↓</b> join text up / down &nbsp;·&nbsp; <b>Enter</b> split at cursor &nbsp;·&nbsp; <b>Backspace</b> at start joins up &nbsp;·&nbsp; <b>Ctrl+Z</b> undo</div>
       <input type="text" id="search" placeholder="Search words… (matching rows get a red outline)">
       <div class="status-text" id="searchStatus"></div>
       <div class="word-list" id="list"></div>
@@ -1828,6 +1841,116 @@ $("mmFit").addEventListener("click", function(){ $("zFit").click(); });
 /* buttons must not steal the cursor from the text box before Split / Join read it */
 ["mbSplit", "mbJoin"].forEach(function(id){ $(id).addEventListener("pointerdown", function(e){ if(document.activeElement === mt) e.preventDefault(); }); });
 
+/* ---------- mobile text box: drag it anywhere in the top row, and set its width ---------- */
+var tbBefore = "", tbWidth = 0;          /* id of the item it sits before ("" = end of row); 0 = automatic width */
+var tbBox = $("mbTextBox"), tbBar = $("mobbar"), tbDrop = $("mbDrop"), tbDrag = null;
+function placeTextBox(){
+  var ref = tbBefore ? $(tbBefore) : null;
+  tbBar.insertBefore(tbBox, ref && ref.parentNode === tbBar ? ref : null);
+  tbBox.classList.toggle("sized", tbWidth > 0);
+  tbBox.style.width = tbWidth > 0 ? tbWidth + "px" : "";
+  growMt();
+}
+function tbTarget(x){
+  var kids = Array.prototype.filter.call(tbBar.children, function(el){ return el !== tbBox && el.offsetWidth > 0; });
+  var br = tbBar.getBoundingClientRect();
+  for(var i = 0; i < kids.length; i++){
+    var r = kids[i].getBoundingClientRect();
+    if(x < r.left + r.width / 2) return { before: kids[i].id, x: r.left - 3 };
+  }
+  var last = kids[kids.length - 1].getBoundingClientRect();
+  return { before: "", x: Math.min(br.right - 4, last.right + 3) };
+}
+function tbShowDrop(){
+  if(!tbDrag || tbDrag.kind !== "move") return;
+  var br = tbBar.getBoundingClientRect(), t = tbTarget(tbDrag.x);
+  tbDrag.before = t.before;
+  tbDrop.style.display = "block";
+  tbDrop.style.left = Math.max(br.left, Math.min(br.right - 4, t.x - 2)) + "px";
+  tbDrop.style.top = (br.top + 3) + "px"; tbDrop.style.height = (br.height - 6) + "px";
+}
+function tbStart(kind, e){
+  if(e.button > 0) return;
+  e.preventDefault();
+  try{ e.target.setPointerCapture(e.pointerId); }catch(err){}
+  tbDrag = { kind: kind, id: e.pointerId, x0: e.clientX, x: e.clientX, w0: tbBox.getBoundingClientRect().width, moved: false, before: tbBefore, timer: 0 };
+  e.target.classList.add("active");
+  if(kind === "move"){
+    tbBox.classList.add("moving");
+    /* near either end the row scrolls by itself, so hidden buttons can be reached */
+    tbDrag.timer = setInterval(function(){
+      var br = tbBar.getBoundingClientRect(), d = tbDrag.x < br.left + 40 ? -12 : (tbDrag.x > br.right - 40 ? 12 : 0);
+      if(d && tbDrag.moved){ tbBar.scrollLeft += d; tbShowDrop(); }
+    }, 30);
+  }
+}
+function tbMove(e){
+  if(!tbDrag || e.pointerId !== tbDrag.id) return;
+  tbDrag.x = e.clientX;
+  if(!tbDrag.moved && Math.abs(e.clientX - tbDrag.x0) < 6) return;
+  tbDrag.moved = true;
+  if(tbDrag.kind === "move"){ tbShowDrop(); return; }
+  tbWidth = Math.round(Math.max(130, Math.min(700, tbDrag.w0 + e.clientX - tbDrag.x0)));
+  placeTextBox();
+}
+function tbEnd(e, cancel){
+  if(!tbDrag || e.pointerId !== tbDrag.id) return;
+  var d = tbDrag; tbDrag = null;
+  clearInterval(d.timer);
+  tbDrop.style.display = "none"; tbBox.classList.remove("moving");
+  $("mbGrip").classList.remove("active"); $("mbSize").classList.remove("active");
+  if(!d.moved) return;
+  if(d.kind === "move" && !cancel){ tbBefore = d.before; placeTextBox(); tbBox.scrollIntoView({ block: "nearest", inline: "nearest" }); }
+  saveUi();
+}
+$("mbGrip").addEventListener("pointerdown", function(e){ tbStart("move", e); });
+$("mbSize").addEventListener("pointerdown", function(e){ tbStart("size", e); });
+window.addEventListener("pointermove", tbMove);
+window.addEventListener("pointerup", function(e){ tbEnd(e, false); });
+window.addEventListener("pointercancel", function(e){ tbEnd(e, true); });
+$("mmTxtReset").addEventListener("click", function(){ tbBefore = ""; tbWidth = 0; placeTextBox(); saveUi(); moreEl.classList.remove("open"); toast("Text box is back at the end of the row."); });
+
+/* ---------- keyboard shortcuts: A = merge, S = split, D = join ---------- */
+var caret = null;                        /* last cursor place in a card's text, so S works after leaving the box */
+function isCardText(el){ return !!el && (el === mt || (el.classList && el.classList.contains("inline-edit"))); }
+function cardIdOf(el){ if(el === mt) return state.sel; var row = el.closest(".word-row"); return row && row.getAttribute("data-id"); }
+function noteCaret(e){ var el = e.target; if(isCardText(el) && el.selectionStart != null) caret = { id: cardIdOf(el), a: el.selectionStart, b: el.selectionEnd, v: el.value }; }
+["keyup", "click", "touchend", "input", "select", "focusout"].forEach(function(ev){ document.addEventListener(ev, noteCaret, true); });
+function keySplit(box){
+  var c = curCard(); if(!c) return;
+  var i = idxOf(c.id), v = c.text || "", a = null, b = null;
+  if(box){ v = box.value; a = box.selectionStart; b = box.selectionEnd; }
+  else if(caret && caret.id === c.id && caret.v === v){ a = caret.a; b = caret.b; }
+  if(a == null){ toast("Click inside the word first to put the cursor where it should split."); return; }
+  var W = state.cards, left = v.slice(0, a).replace(/\s+$/, ""), right = v.slice(b).replace(/^\s+/, "");
+  caret = null;
+  mutate("Split: the text after the cursor moved to the next card; the texts below moved down one.", function(){
+    W[i].text = left; W.push(blank());
+    for(var j = W.length - 1; j > i + 1; j--) W[j].text = W[j - 1].text;
+    W[i + 1].text = right;
+  });
+  mobSyncText();
+  if(box && box !== mt) focusInput(i + 1, 0);   /* carry on typing in the next card */
+}
+document.addEventListener("keydown", function(e){
+  if(e.ctrlKey || e.metaKey || e.repeat || modalOpen()) return;
+  var k = /^[a-z]$/i.test(e.key) ? e.key.toLowerCase() : (/^Key[ASD]$/.test(e.code || "") ? e.code.charAt(3).toLowerCase() : "");
+  var el = e.target, inText = isCardText(el);
+  if(e.key === "Escape" && inText){ noteCaret(e); el.blur(); return; }
+  if(k !== "a" && k !== "s" && k !== "d") return;
+  /* inside a text box the plain letters are typed as usual, so there the shortcut needs Alt */
+  if(isTyping(el) && !(e.altKey && inText)) return;
+  if(el && el.tagName === "SELECT") return;
+  e.preventDefault();
+  if(inText && cardIdOf(el) !== state.sel) selectCard(cardIdOf(el), {});
+  var c = curCard(); if(!c){ toast("Select a card first."); return; }
+  if(k === "a") mobMergeBtn();
+  else if(k === "s") keySplit(inText ? el : null);
+  else { if(inText) c.text = el.value; mobJoin(); }
+  /* started outside a text box: do not leave the cursor in one, or the next A / S / D would be typed */
+  if(!inText && isCardText(document.activeElement)) document.activeElement.blur();
+});
+
 /* ---------- remembered settings ---------- */
 function uiCollect(){
   var tip = document.querySelector(".ed-tips");
@@ -1835,7 +1958,7 @@ function uiCollect(){
     dim: $("dimChk").checked, all: $("allChk").checked, next: $("nextChk").checked, up: $("upSel").value,
     pan: !!panMode, tips: !!(tip && tip.classList.contains("show")), setOpen: $("vset").classList.contains("open"),
     scale: state.scale, focusZoom: state.focusZoom, bring: !!state.bring,
-    placeX: state.placeX, placeY: state.placeY, nStep: state.nStep, mobX: state.mobX, mobY: state.mobY, nX: state.nX, nY: state.nY
+    placeX: state.placeX, placeY: state.placeY, nStep: state.nStep, mobX: state.mobX, mobY: state.mobY, nX: state.nX, nY: state.nY, tbBefore: tbBefore, tbWidth: tbWidth
   };
 }
 function saveUi(){ if(!uiReady) return; try{ localStorage.setItem(UIKEY, JSON.stringify(uiCollect())); }catch(e){} }
@@ -1854,6 +1977,9 @@ function applyUi(){
     if(typeof u.nStep === "number" && u.nStep > 0 && u.nStep <= 100) state.nStep = u.nStep;
     state.mobX = pct(u.mobX, state.mobX); state.mobY = pct(u.mobY, state.mobY);
     state.nX = pct(u.nX, state.nX); state.nY = pct(u.nY, state.nY);
+    if(typeof u.tbBefore === "string") tbBefore = u.tbBefore;
+    if(typeof u.tbWidth === "number" && u.tbWidth >= 0 && u.tbWidth <= 700) tbWidth = u.tbWidth;
+    placeTextBox();
     if(u.tips){ var tip = document.querySelector(".ed-tips"); if(tip){ tip.classList.add("show"); $("tipsBtn").classList.add("on"); } }
     if(u.setOpen){ $("vset").classList.add("open"); $("setBtn").classList.add("on"); }
     if(u.pan && !panMode) $("panBtn").click();

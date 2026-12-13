@@ -1,28 +1,29 @@
-/* Strokes Editor service worker. Change VERSION each time you upload a new index.html. */
-var VERSION = "strokes-editor-v11";
+/* Online: always fetch the newest files. Offline: use the saved copy. */
+var PREFIX = "strokes-editor-";
+var CACHE = PREFIX + "2026-12-13";
 var FILES = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png"];
 
 self.addEventListener("install", function(e){
-  e.waitUntil(caches.open(VERSION).then(function(c){ return c.addAll(FILES); }).then(function(){ return self.skipWaiting(); }));
+  e.waitUntil(caches.open(CACHE).then(function(c){
+    return c.addAll(FILES.map(function(f){ return new Request(f, { cache: "reload" }); }));
+  }).then(function(){ return self.skipWaiting(); }));
 });
+
 self.addEventListener("activate", function(e){
   e.waitUntil(caches.keys().then(function(keys){
-    return Promise.all(keys.filter(function(k){ return k !== VERSION; }).map(function(k){ return caches.delete(k); }));
+    return Promise.all(keys.filter(function(k){ return k.indexOf(PREFIX) === 0 && k !== CACHE; }).map(function(k){ return caches.delete(k); }));
   }).then(function(){ return self.clients.claim(); }));
 });
+
 self.addEventListener("fetch", function(e){
   var req = e.request;
-  if(req.method !== "GET" || new URL(req.url).origin !== location.origin) return;
-  if(req.mode === "navigate"){
-    /* page: try the network first so new versions show up, fall back to the saved copy when offline */
-    e.respondWith(fetch(req).then(function(r){
-      var copy = r.clone(); caches.open(VERSION).then(function(c){ c.put("index.html", copy); }); return r;
-    }).catch(function(){ return caches.match("index.html"); }));
-    return;
-  }
-  e.respondWith(caches.match(req).then(function(hit){
-    return hit || fetch(req).then(function(r){
-      var copy = r.clone(); caches.open(VERSION).then(function(c){ c.put(req, copy); }); return r;
+  if(req.method !== "GET" || new URL(req.url).origin !== self.location.origin) return;
+  e.respondWith(fetch(req.url, { cache: "no-cache" }).then(function(res){
+    if(res.ok){ var copy = res.clone(); e.waitUntil(caches.open(CACHE).then(function(c){ return c.put(req, copy); })); }
+    return res;
+  }).catch(function(){
+    return caches.match(req, { ignoreSearch: true }).then(function(hit){
+      return hit || (req.mode === "navigate" ? caches.match("index.html") : Response.error());
     });
   }));
 });
