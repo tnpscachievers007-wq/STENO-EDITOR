@@ -99,6 +99,9 @@
   .mb-text{flex:1 1 auto;width:100%;min-width:0;height:38px;max-height:100px;line-height:1.25;resize:none;overflow-y:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:18px;font-weight:700;line-height:1.25;padding:7px 10px;border-radius:10px;border:1px solid var(--border-strong);background:var(--surface-alt);color:var(--text);}
   #app.mob{padding:0;gap:0;}
   #app.mob #main{gap:0;}
+  #mobside{display:none;}
+  #app.mob.mob-img #mobside{display:flex;flex-direction:column;justify-content:space-evenly;align-items:stretch;gap:10px;flex:0 0 auto;width:calc(64px + env(safe-area-inset-left,0px));padding:8px 6px 8px calc(6px + env(safe-area-inset-left,0px));background:var(--surface);border-right:1px solid var(--border);z-index:5;}
+  .mbb.side{min-width:0;width:100%;height:auto;min-height:48px;max-height:84px;flex:1 1 0;padding:0 2px;font-size:13px;}
   #app.mob.mob-img #right{display:none;}
   #app.mob.mob-img #left{flex:1 1 auto;border:none;border-radius:0;}
   #app.mob.mob-img #left > .cardstrip,#app.mob.mob-img #left > .vstatus{display:none !important;}
@@ -228,14 +231,19 @@
   </div>
 
   <div id="main">
+    <!-- mobile mode: left side tab bar (Merge / Join / Split) -->
+    <div id="mobside">
+      <button type="button" class="mbb side" id="mbMerge" title="(Key A) Merge: if this card and the next card both have an image they are joined now (this one on the left). Otherwise it switches on merging: the next box you drag is joined to the PREVIOUS card's image, on its right.">Merge</button>
+      <button type="button" class="mbb side" id="mbJoin" title="(Key D) Join: the text of the card below comes up and joins this card's text with one space between. The texts below move up one.">Join</button>
+      <button type="button" class="mbb side" id="mbSplit" title="(Key S) Put the cursor inside the text, then tap Split: the text after the cursor goes to the next card and the texts below move down one.">Split</button>
+    </div>
     <!-- LEFT: source page -->
     <div class="pane" id="left">
       <div id="mobbar">
         <span class="mb-n" id="mbN">1</span>
         <img class="mb-img" id="mbImg" alt="">
-        <button type="button" class="mbb" id="mbMerge" title="(Key A) Merge: if this card and the next card both have an image they are joined now (this one on the left). Otherwise it switches on merging: the next box you drag is joined to the PREVIOUS card's image, on its right.">Merge</button>
-        <button type="button" class="mbb" id="mbSplit" title="(Key S) Put the cursor inside the text, then tap Split: the text after the cursor goes to the next card and the texts below move down one.">Split</button>
-        <button type="button" class="mbb" id="mbJoin" title="(Key D) This card's text goes up into the card above (one space between) and the texts below move up one.">Join</button>
+        <button type="button" class="mbb" id="mbBack" title="Backspace: delete the character before the cursor in the text box (hold to repeat)" aria-label="Backspace">⌫</button>
+        <button type="button" class="mbb" id="mbSpace" title="Space: put a space at the cursor in the text box (hold to repeat)" aria-label="Space">Space</button>
         <button type="button" class="mbb" id="mbPrev" title="Previous card">◀</button>
         <button type="button" class="mbb" id="mbNext" title="Next card">▶</button>
         <button type="button" class="mbb" id="mbLine" title="Next line: photo left edge on the X line, bottom of the last box on the Y line (set in the settings)">⇤↓</button>
@@ -297,7 +305,7 @@
         <span class="mt-title">Text editor</span>
         <button type="button" class="mbb exit" id="mtExit">✕ Exit</button>
       </div>
-      <div class="ed-tips"><b>Keys:</b> <b>A</b> merge images &nbsp;·&nbsp; <b>S</b> split text at the cursor &nbsp;·&nbsp; <b>D</b> join text into the card above (inside a text box use <b>Alt+A / S / D</b>, or press <b>Esc</b> first) &nbsp;·&nbsp; <b>Click a card</b> to select it (the page stays where it is) &nbsp;·&nbsp; <b>double-click a card</b> to jump to where it was cut &nbsp;·&nbsp; <b>drag on the page</b> to replace its image &nbsp;·&nbsp; <b>click a box on the page</b> to put that image in the row below the selected row and show it at the Place at spot &nbsp;·&nbsp; <b>⇄ Merge with next</b> puts this image on the left and the next row's image on the right &nbsp;·&nbsp; <b>mouse wheel</b> on the page zooms &nbsp;·&nbsp; <b>right-click drag</b> on the page moves it (hand) &nbsp;·&nbsp; <b>↑ / ↓</b> move between rows &nbsp;·&nbsp; <b>N</b> or <b>Space</b> page to the left-most side, same zoom, a little further down (Alt+N inside a text box; Shift goes back up) &nbsp;·&nbsp; <b>Mobile view</b>: triple-tap the page switches between moving the page with one finger and cutting boxes &nbsp;·&nbsp; <b>Ctrl+drag</b> on the page: the 1st image goes to the card, the 2nd Ctrl+drag merges into it on the right &nbsp;·&nbsp; <b>Alt+↑ / Alt+↓</b> join text up / down &nbsp;·&nbsp; <b>Enter</b> split at cursor &nbsp;·&nbsp; <b>Backspace</b> at start joins up &nbsp;·&nbsp; <b>Ctrl+Z</b> undo</div>
+      <div class="ed-tips"><b>Keys:</b> <b>A</b> merge images &nbsp;·&nbsp; <b>S</b> split text at the cursor &nbsp;·&nbsp; <b>D</b> join: the text below comes up into this card (inside a text box use <b>Alt+A / S / D</b>, or press <b>Esc</b> first) &nbsp;·&nbsp; <b>Click a card</b> to select it (the page stays where it is) &nbsp;·&nbsp; <b>double-click a card</b> to jump to where it was cut &nbsp;·&nbsp; <b>drag on the page</b> to replace its image &nbsp;·&nbsp; <b>click a box on the page</b> to put that image in the row below the selected row and show it at the Place at spot &nbsp;·&nbsp; <b>⇄ Merge with next</b> puts this image on the left and the next row's image on the right &nbsp;·&nbsp; <b>mouse wheel</b> on the page zooms &nbsp;·&nbsp; <b>right-click drag</b> on the page moves it (hand) &nbsp;·&nbsp; <b>↑ / ↓</b> move between rows &nbsp;·&nbsp; <b>N</b> or <b>Space</b> page to the left-most side, same zoom, a little further down (Alt+N inside a text box; Shift goes back up) &nbsp;·&nbsp; <b>Mobile view</b>: triple-tap the page switches between moving the page with one finger and cutting boxes &nbsp;·&nbsp; <b>Ctrl+drag</b> on the page: the 1st image goes to the card, the 2nd Ctrl+drag merges into it on the right &nbsp;·&nbsp; <b>Alt+↑ / Alt+↓</b> join text up / down &nbsp;·&nbsp; <b>Enter</b> split at cursor &nbsp;·&nbsp; <b>Backspace</b> at start joins up &nbsp;·&nbsp; <b>Ctrl+Z</b> undo</div>
       <input type="text" id="search" placeholder="Search words… (matching rows get a red outline)">
       <div class="status-text" id="searchStatus"></div>
       <div class="word-list" id="list"></div>
@@ -1796,19 +1804,50 @@ function rowMerge(i){
   textUp(i + 1, n.text);
   toast("Merged: the next card's text is now in this card.", undo);
 }
-/* Join: this card's text goes up into the card above (one space between); the texts below move up one */
+/* Join: the text of the card below comes up and joins this card's text (one space between); the texts below move up one */
 function mobJoin(){
   var c = curCard(); if(!c) return;
-  var i = idxOf(c.id), P = state.cards[i - 1];
-  if(!P){ toast("This is the first card. There is no card above."); return; }
-  var cur = (c.text || "").trim();
-  if(!cur){ toast("This card has no text to join."); return; }
-  var pid = P.id;
-  textUp(i, cur);
-  selectCard(pid, { fromView: true });
+  var i = idxOf(c.id), N = state.cards[i + 1];
+  if(!N){ toast("This is the last card. There is no card below."); return; }
+  var nxt = (N.text || "").trim();
+  if(!nxt){ toast("The card below has no text to join."); return; }
+  var focused = document.activeElement === mt;
+  if(focused) c.text = mt.value;                         /* keep what was just typed */
+  textUp(i + 1, nxt);
   mobSyncText();
-  toast("Joined: this card's text is now in the card above.", undo);
+  toast("Joined: the text below came up into this card.", undo);
 }
+/* Backspace / Space buttons for the text box in the top bar (the box has no on-screen keyboard) */
+function mobTextKey(kind){
+  var c = curCard(); if(!c) return;
+  var v = mt.value, focused = document.activeElement === mt;
+  var a = focused ? mt.selectionStart : mobSel.a, b = focused ? mt.selectionEnd : mobSel.b;
+  if(a == null){ a = b = v.length; }
+  if(kind === "space"){ v = v.slice(0, a) + " " + v.slice(b); a = b = a + 1; }
+  else if(a !== b){ v = v.slice(0, a) + v.slice(b); b = a; }
+  else if(a > 0){ v = v.slice(0, a - 1) + v.slice(a); a = b = a - 1; }
+  else return;
+  mt.value = v;
+  try{ mt.focus({ preventScroll: true }); }catch(e){ mt.focus(); }
+  mt.setSelectionRange(a, b);
+  c.text = v; mobKeepSel(); growMt();
+  var inp = document.querySelector('#list .word-row[data-id="' + c.id + '"] input.inline-edit'); if(inp) inp.value = v;
+  save(); updateStatus();
+}
+(function(){
+  [["mbBack", "back"], ["mbSpace", "space"]].forEach(function(p){
+    var el = $(p[0]), t1 = 0, t2 = 0;
+    var stop = function(){ clearTimeout(t1); clearInterval(t2); };
+    el.addEventListener("pointerdown", function(e){
+      if(e.button > 0) return;
+      e.preventDefault();                                /* keep the cursor in the text box */
+      mobTextKey(p[1]); stop();
+      t1 = setTimeout(function(){ t2 = setInterval(function(){ mobTextKey(p[1]); }, 70); }, 450);   /* hold = repeat */
+    });
+    ["pointerup", "pointercancel", "pointerleave"].forEach(function(ev){ el.addEventListener(ev, stop); });
+    el.addEventListener("contextmenu", function(e){ e.preventDefault(); });
+  });
+})();
 /* Merge: both images present -> join them now; otherwise switch merging on (the next drags join this card, 1st on the left) */
 function mobMergeBtn(){
   var c = curCard(); if(!c){ toast("Select a card first."); return; }
