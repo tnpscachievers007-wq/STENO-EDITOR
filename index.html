@@ -114,6 +114,27 @@
   #peImg{display:block;user-select:none;-webkit-user-drag:none;background:#fff;}
   #peSel{position:absolute;border:2px solid #4af;background:rgba(70,170,255,.15);box-shadow:0 0 0 9999px rgba(0,0,0,.55);pointer-events:none;display:none;}
   #peInfo{padding:4px 10px;font-size:12px;text-align:center;color:var(--text-soft);background:var(--surface);}
+
+  .ovl{position:fixed;inset:0;z-index:320;background:var(--bg);color:var(--text);display:none;flex-direction:column;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);}
+  .ovl.on{display:flex;} #rd{z-index:330;}
+  .ovl .tp{display:flex;gap:8px;align-items:center;padding:8px 10px;background:var(--surface);border-bottom:1px solid var(--border);flex-wrap:wrap;}
+  .ovl .tp b{flex:1;min-width:100px;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  #libList{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:10px;}
+  .lrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border:1px solid var(--border);border-radius:12px;background:var(--surface);padding:10px 12px;}
+  .lrow .nm{flex:1;min-width:140px;font-weight:600;} .lrow .nm small{display:block;font-weight:400;color:var(--text-soft);}
+  #rd .bd{flex:1;min-height:0;display:flex;}
+  #rdText{flex:1 1 50%;overflow:auto;padding:16px;line-height:2.1;font-size:18px;border-right:1px solid var(--border);}
+  #rdSide{flex:1 1 50%;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:10px;background:var(--surface-alt);}
+  @media (max-width:700px){#rd .bd{flex-direction:column;} #rdText{border-right:0;border-bottom:1px solid var(--border);font-size:16px;}}
+  .w{cursor:pointer;padding:1px 3px;border-radius:5px;}
+  .w.m{color:#c2410c;font-weight:700;background:rgba(251,146,60,.2);}
+  .w.ed{border-bottom:3px solid #16a34a;}
+  .w.sel{outline:2px solid var(--accent);}
+  #rdSide .lbl{font-size:12px;color:var(--text-soft);margin-bottom:4px;display:flex;gap:6px;align-items:center;}
+  #rdSide .ib{min-height:90px;display:flex;align-items:center;justify-content:center;background:#fff;border:1px solid var(--border-strong);border-radius:8px;padding:6px;color:#888;font-size:13px;text-align:center;}
+  #rdSide .ib.green{border:4px solid #16a34a;}
+  #rdSide .ib img{max-width:100%;max-height:34vh;}
+  #rdSide .ac{display:flex;gap:8px;flex-wrap:wrap;}
   #mobside{display:none;}
   #app.mob.mob-img #mobside{display:flex;flex-direction:column;justify-content:space-evenly;align-items:stretch;gap:10px;flex:0 0 auto;width:calc(64px + env(safe-area-inset-left,0px));padding:8px 6px 8px calc(6px + env(safe-area-inset-left,0px));background:var(--surface);border-right:1px solid var(--border);z-index:5;}
   .mbb.side{min-width:0;width:100%;height:auto;min-height:48px;max-height:84px;flex:1 1 0;padding:0 2px;font-size:13px;}
@@ -231,6 +252,7 @@
     <div class="ttl">✏️ Stroke cards editor <span id="count"></span></div>
     <button class="btn secondary small" id="refreshBtn" title="Reload the app (it fetches the latest version when you are online). Your work is saved first.">↻ Refresh</button>
     <button class="btn small" id="mobBtn" title="Mobile mode: full-screen landscape page with the current card on top, Merge / Split / Join buttons, two-finger zoom and double-tap undo">📱 Mobile</button>
+    <button class="btn secondary small" id="libBtn" title="HTML library: import HTML files, read their text, find the words that are in this editor and merge their images">📚 HTML files</button>
     <div class="grp">
       <button class="btn secondary small" id="smaller" title="Smaller rows">A−</button>
       <button class="btn secondary small" id="bigger" title="Bigger rows">A+</button>
@@ -247,6 +269,20 @@
   </div>
 
 
+  <div id="lib" class="ovl">
+    <div class="tp"><button class="btn small" id="libClose">✕ Close</button><b>📚 HTML files</b><button class="btn small" id="libAdd">＋ Import HTML</button><input type="file" id="libFile" accept=".html,.htm,text/html" multiple style="display:none"></div>
+    <div id="libList"></div>
+  </div>
+  <div id="rd" class="ovl">
+    <div class="tp"><button class="btn small" id="rdBack">◀ Back</button><b id="rdTitle"></b><span class="vstatus" id="rdInfo"></span><button class="btn secondary small" id="rdExport" title="Download this HTML with your merged images">⬇ Export HTML</button></div>
+    <div class="bd"><div id="rdText"></div>
+      <div id="rdSide">
+        <div><div class="lbl">Image in the HTML <span id="rdTag"></span></div><div class="ib" id="rdHi">Tap a word on the left.</div></div>
+        <div><div class="lbl">Image in the editor <button class="btn secondary small" id="rdMp">‹</button><span id="rdMn"></span><button class="btn secondary small" id="rdMx">›</button></div><div class="ib green" id="rdEi">—</div></div>
+        <div class="ac"><button class="btn" id="rdMerge" title="Join the HTML image (left) and the editor image (right, green border). Only this HTML file changes.">⧉ Merge</button><button class="btn secondary" id="rdRestore">↺ Restore original image</button></div>
+      </div>
+    </div>
+  </div>
   <div id="pe">
     <div class="top">
       <button class="btn small" id="peDone">✕ Done</button>
@@ -2341,6 +2377,140 @@ function copyArea(x0, y0, x1, y1){
 }
 $("copyPgBtn").addEventListener("click", function(){ var sr = srcById(state.srcId); copyImage(sr && !sr.placeholder && sr.url, "Page image copied."); });
 $("peCopy").addEventListener("click", function(){ var sr = srcById(peId); copyImage(sr && sr.url, "Page image copied."); });
+
+/* ===== HTML library: import Steno-Drill style HTML files, read them as a passage, match words with the editor, merge images ===== */
+var ldb = null;
+function ldbOpen(){ return ldb ? Promise.resolve(ldb) : new Promise(function(res, rej){ var r = indexedDB.open("strokesHtmlLib", 1); r.onupgradeneeded = function(){ r.result.createObjectStore("kv"); }; r.onsuccess = function(){ ldb = r.result; res(ldb); }; r.onerror = function(){ rej(r.error); }; }); }
+function lreq(mode, fn){ return ldbOpen().then(function(db){ return new Promise(function(res, rej){ var tx = db.transaction("kv", mode), rq = fn(tx.objectStore("kv")); tx.oncomplete = function(){ res(rq && rq.result); }; tx.onerror = tx.onabort = function(){ rej(tx.error); }; }); }); }
+function lget(k){ return lreq("readonly", function(st){ return st.get(k); }); }
+function lput(k, v){ return lreq("readwrite", function(st){ return st.put(v, k); }); }
+function ldel(k){ return lreq("readwrite", function(st){ return st.delete(k); }); }
+function findState(h){
+  var pos = 0, m = "var EMBEDDED_STATE = {";
+  while(true){
+    var i = h.indexOf(m, pos); if(i < 0) return null;
+    var s0 = i + m.length - 1, e = scanBalanced(h, s0);
+    if(e > -1){ try{ var st = JSON.parse(h.slice(s0, e + 1)); if(st && st.words && st.words.length) return { st: st, s: s0, e: e }; }catch(err){} }
+    pos = i + m.length;
+  }
+}
+var libEl = $("lib"), rdEl = $("rd"), curH = null;
+function libOpen(){ libEl.classList.add("on"); libDraw(); }
+function libDraw(){
+  var box = $("libList"); box.innerHTML = '<div class="vstatus">Loading…</div>';
+  lget("idx").then(function(idx){
+    idx = idx || []; box.innerHTML = "";
+    if(!idx.length){ box.innerHTML = '<div class="vstatus">No HTML files yet. Tap “Import HTML” and pick one or more files.</div>'; return; }
+    idx.forEach(function(it){
+      var r = document.createElement("div"); r.className = "lrow";
+      r.innerHTML = '<div class="nm"></div><button class="btn small" data-a="o">Open</button><button class="btn secondary small" data-a="x">⬇ Export</button><button class="btn secondary small" data-a="d">🗑</button>';
+      r.querySelector(".nm").innerHTML = ""; var t = document.createElement("span"); t.textContent = it.name; r.querySelector(".nm").appendChild(t);
+      var sm = document.createElement("small"); sm.textContent = it.words + " words · " + it.mb + " MB"; r.querySelector(".nm").appendChild(sm);
+      r.onclick = function(e){ var a = e.target.getAttribute && e.target.getAttribute("data-a"); if(a === "o") rdOpen(it.id); else if(a === "x") rdExportId(it.id); else if(a === "d") libDelete(it); };
+      box.appendChild(r);
+    });
+  }, function(){ box.innerHTML = '<div class="vstatus">Could not open the library storage in this browser.</div>'; });
+}
+function libDelete(it){
+  if(!confirm("Delete “" + it.name + "” from the library?")) return;
+  lget("idx").then(function(idx){ idx = (idx || []).filter(function(x){ return x.id !== it.id; }); return lput("idx", idx); })
+    .then(function(){ return Promise.all([ldel("f:" + it.id), ldel("e:" + it.id)]); }).then(libDraw);
+}
+$("libBtn").addEventListener("click", libOpen);
+$("libClose").addEventListener("click", function(){ libEl.classList.remove("on"); });
+$("libAdd").addEventListener("click", function(){ $("libFile").click(); });
+$("libFile").addEventListener("change", function(){
+  var files = Array.prototype.slice.call(this.files || []); this.value = ""; if(!files.length) return;
+  var ok = 0, bad = [];
+  files.reduce(function(chain, f){
+    return chain.then(function(){ toast("Reading " + f.name + "…"); return readFileText(f).then(function(tx){
+      var fs = findState(tx); if(!fs){ bad.push(f.name); return; }
+      var id = "h" + uid();
+      return lput("f:" + id, { name: f.name, html: tx }).then(function(){ return lget("idx"); }).then(function(idx){
+        idx = idx || []; idx.push({ id: id, name: f.name, words: fs.st.words.length, mb: Math.round(tx.length / 1048576 * 10) / 10 }); ok++; return lput("idx", idx);
+      });
+    }); }).catch(function(){ bad.push(f.name); });
+  }, Promise.resolve()).then(function(){
+    libDraw(); toast((ok ? ok + " file" + (ok > 1 ? "s" : "") + " saved in the library. " : "") + (bad.length ? "Not a Steno Drill HTML (or too big for this browser): " + bad.join(", ") : ""));
+  });
+});
+/* matching */
+function normT(t){ return String(t || "").toLowerCase().replace(/[-_\u2010-\u2015]+/g, " ").replace(/[^\p{L}\p{N}\s]/gu, "").replace(/\s+/g, " ").trim(); }
+function edMap(){ var m = {}; allCards().forEach(function(c){ if(!c.image) return; var k = normT(c.text); if(k) (m[k] = m[k] || []).push(c); }); return m; }
+function rdOpen(id){
+  toast("Opening…");
+  Promise.all([lget("f:" + id), lget("e:" + id)]).then(function(r){
+    if(!r[0]){ toast("That file is missing from the library."); return; }
+    var f = findState(r[0].html); if(!f){ toast("Could not read that HTML."); return; }
+    curH = { id: id, name: r[0].name, html: r[0].html, f: f, edits: r[1] || {}, sel: -1, ci: 0, map: edMap() };
+    $("rdTitle").textContent = curH.name; rdEl.classList.add("on"); rdDraw(); rdSide();
+  }, function(){ toast("Could not open it."); });
+}
+function rdDraw(){
+  var box = $("rdText"); box.innerHTML = ""; var ws = curH.f.st.words, n = 0, frag = document.createDocumentFragment();
+  curH.map = edMap();
+  ws.forEach(function(w, i){
+    var sp = document.createElement("span"); sp.className = "w"; sp.setAttribute("data-i", i); sp.textContent = w.text || "…";
+    if(curH.map[normT(w.text)]){ sp.classList.add("m"); n++; }
+    if(curH.edits[w.id]) sp.classList.add("ed");
+    if(i === curH.sel) sp.classList.add("sel");
+    frag.appendChild(sp); frag.appendChild(document.createTextNode(" "));
+  });
+  box.appendChild(frag); $("rdInfo").textContent = n + " of " + ws.length + " words are in the editor";
+}
+$("rdText").addEventListener("click", function(e){
+  var el = e.target.closest && e.target.closest(".w"); if(!el) return;
+  curH.sel = parseInt(el.getAttribute("data-i"), 10); curH.ci = 0; curH.map = edMap();
+  var o = $("rdText").querySelector(".w.sel"); if(o) o.classList.remove("sel"); el.classList.add("sel"); rdSide();
+});
+function rdMatches(){ var w = curH && curH.f.st.words[curH.sel]; return w ? (curH.map[normT(w.text)] || []) : []; }
+function rdSide(){
+  var w = curH.f.st.words[curH.sel], hi = $("rdHi"), ei = $("rdEi"); hi.innerHTML = ""; ei.innerHTML = "";
+  if(!w){ hi.textContent = "Tap a word on the left."; ei.textContent = "—"; $("rdMn").textContent = ""; $("rdTag").textContent = ""; return; }
+  var im = document.createElement("img"); im.src = curH.edits[w.id] || w.image; hi.appendChild(im);
+  $("rdTag").textContent = curH.edits[w.id] ? "(merged)" : "";
+  var ms = rdMatches();
+  if(!ms.length){ ei.textContent = "No card with “" + w.text + "” and an image in the editor."; $("rdMn").textContent = ""; }
+  else { curH.ci = Math.max(0, Math.min(curH.ci, ms.length - 1)); var i2 = document.createElement("img"); i2.src = ms[curH.ci].image; ei.appendChild(i2); $("rdMn").textContent = (curH.ci + 1) + " / " + ms.length; }
+  $("rdMp").style.display = $("rdMx").style.display = ms.length > 1 ? "" : "none";
+  $("rdMerge").disabled = !ms.length; $("rdRestore").disabled = !curH.edits[w.id];
+}
+$("rdMp").onclick = function(){ var n = rdMatches().length; curH.ci = (curH.ci - 1 + n) % n; rdSide(); };
+$("rdMx").onclick = function(){ var n = rdMatches().length; curH.ci = (curH.ci + 1) % n; rdSide(); };
+$("rdMerge").onclick = function(){
+  var w = curH.f.st.words[curH.sel], ms = rdMatches(); if(!w || !ms.length) return;
+  Promise.all([loadImage(w.image), loadImage(ms[curH.ci].image)]).then(function(ims){
+    var a = ims[0], b = ims[1], gap = 24, bw = Math.max(4, Math.round(Math.max(a.naturalHeight, b.naturalHeight) * 0.03));
+    var H = Math.max(a.naturalHeight, b.naturalHeight + 2 * bw), cv = document.createElement("canvas");
+    cv.width = a.naturalWidth + gap + b.naturalWidth + 2 * bw; cv.height = H;
+    var x = cv.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, cv.width, H);
+    x.drawImage(a, 0, H - a.naturalHeight);                                   /* the HTML image on the left */
+    var bx = a.naturalWidth + gap; x.fillStyle = "#16a34a"; x.fillRect(bx, H - b.naturalHeight - 2 * bw, b.naturalWidth + 2 * bw, b.naturalHeight + 2 * bw);
+    x.fillStyle = "#fff"; x.fillRect(bx + bw, H - b.naturalHeight - bw, b.naturalWidth, b.naturalHeight);
+    x.drawImage(b, bx + bw, H - b.naturalHeight - bw);                         /* the editor image on the right, green border */
+    curH.edits[w.id] = cv.toDataURL("image/png");
+    lput("e:" + curH.id, curH.edits).then(function(){ rdDraw(); rdSide(); toast("Merged in this HTML only. The editor is unchanged."); });
+  }, function(){ toast("Could not read the images."); });
+};
+$("rdRestore").onclick = function(){
+  var w = curH.f.st.words[curH.sel]; if(!w || !curH.edits[w.id]) return;
+  delete curH.edits[w.id]; lput("e:" + curH.id, curH.edits).then(function(){ rdDraw(); rdSide(); toast("Original image restored."); });
+};
+$("rdBack").onclick = function(){ rdEl.classList.remove("on"); curH = null; libDraw(); };
+function exportHtml(rec, f, edits){
+  var st = f.st, n = 0, words = st.words.map(function(w){ if(edits[w.id]){ n++; return Object.assign({}, w, { image: edits[w.id] }); } return w; });
+  var json = JSON.stringify(Object.assign({}, st, { words: words })).replace(/</g, "\\u003c");
+  var out = rec.html.slice(0, f.s) + json + rec.html.slice(f.e + 1);
+  var a = document.createElement("a"), url = URL.createObjectURL(new Blob([out], { type: "text/html" }));
+  a.href = url; a.download = rec.name.replace(/\.html?$/i, "") + (n ? " (merged)" : "") + ".html"; document.body.appendChild(a); a.click();
+  setTimeout(function(){ URL.revokeObjectURL(url); a.remove(); }, 4000); toast("Exported" + (n ? " with " + n + " merged image" + (n > 1 ? "s" : "") + "." : "."));
+}
+$("rdExport").onclick = function(){ if(curH) exportHtml({ name: curH.name, html: curH.html }, curH.f, curH.edits); };
+function rdExportId(id){
+  toast("Preparing…");
+  Promise.all([lget("f:" + id), lget("e:" + id)]).then(function(r){ var f = r[0] && findState(r[0].html); if(!f){ toast("Could not read that HTML."); return; } exportHtml(r[0], f, r[1] || {}); });
+}
+document.addEventListener("keydown", function(e){ if(e.key === "Escape"){ if(rdEl.classList.contains("on")) $("rdBack").click(); else if(libEl.classList.contains("on")) libEl.classList.remove("on"); } });
 
 if(APP){
   try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(e){}
