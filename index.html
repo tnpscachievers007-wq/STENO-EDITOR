@@ -99,6 +99,28 @@
   .mb-text{flex:1 1 auto;width:100%;min-width:0;height:38px;max-height:100px;line-height:1.25;resize:none;overflow-y:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:18px;font-weight:700;line-height:1.25;padding:7px 10px;border-radius:10px;border:1px solid var(--border-strong);background:var(--surface-alt);color:var(--text);}
   #app.mob{padding:0;gap:0;}
   #app.mob #main{gap:0;}
+
+  #pgm{position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.55);display:none;align-items:stretch;justify-content:center;}
+  #pgm.on{display:flex;}
+  #pgm .box{background:var(--surface);color:var(--text);margin:auto;width:min(960px,100%);max-height:100%;height:100%;display:flex;flex-direction:column;}
+  #pgm .hd{display:flex;gap:8px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--border);flex-wrap:wrap;}
+  #pgm .hd b{flex:1;font-size:15px;}
+  #pgm .grid{flex:1;overflow:auto;padding:12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px;align-content:start;}
+  #pgm .tile{border:2px solid var(--border);border-radius:8px;overflow:hidden;background:var(--surface-alt);display:flex;flex-direction:column;}
+  #pgm .tile.cur{border-color:var(--accent);}
+  #pgm .tile .th{height:150px;display:flex;align-items:center;justify-content:center;background:#fff;cursor:pointer;}
+  #pgm .tile .th img{max-width:100%;max-height:100%;}
+  #pgm .tile .nm{font-size:12px;padding:4px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  #pgm .tile .ac{display:flex;}
+  #pgm .tile .ac button{flex:1;min-height:40px;border:0;border-top:1px solid var(--border);background:transparent;color:var(--text);font-size:16px;cursor:pointer;}
+  #pgm .tile .ac button:disabled{opacity:.3;}
+  #crp{position:fixed;inset:0;z-index:310;background:#000d;display:none;flex-direction:column;}
+  #crp.on{display:flex;}
+  #crp .area{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:8px;}
+  #crp .holder{position:relative;touch-action:none;line-height:0;}
+  #crp img{max-width:calc(100vw - 16px);max-height:calc(100vh - 120px);user-select:none;-webkit-user-drag:none;}
+  #crp .sel{position:absolute;border:2px solid #4af;background:rgba(70,170,255,.18);box-shadow:0 0 0 9999px rgba(0,0,0,.5);pointer-events:none;}
+  #crp .bar{display:flex;gap:8px;justify-content:center;padding:10px;background:var(--surface);flex-wrap:wrap;}
   #mobside{display:none;}
   #app.mob.mob-img #mobside{display:flex;flex-direction:column;justify-content:space-evenly;align-items:stretch;gap:10px;flex:0 0 auto;width:calc(64px + env(safe-area-inset-left,0px));padding:8px 6px 8px calc(6px + env(safe-area-inset-left,0px));background:var(--surface);border-right:1px solid var(--border);z-index:5;}
   .mbb.side{min-width:0;width:100%;height:auto;min-height:48px;max-height:84px;flex:1 1 0;padding:0 2px;font-size:13px;}
@@ -230,6 +252,22 @@
     <button class="btn small" id="importHtmlBtn" title="Download one HTML file with all strokes and words. Import it in the Steno Drill app (Library: Import HTML file).">⬇ HTML to import</button>
   </div>
 
+
+  <div id="pgm"><div class="box">
+    <div class="hd"><b>Pages</b>
+      <button class="btn secondary small" id="pgmAdd">＋ Add page / PDF</button>
+      <button class="btn small" id="pgmClose">Done</button></div>
+    <div class="grid" id="pgGrid"></div>
+    <div class="vstatus" style="padding:6px 12px">Tap a page to open it. ◀ ▶ move it, ✂ crop, 🗑 delete. Card images you already cut are never changed.</div>
+  </div></div>
+  <div id="crp">
+    <div class="area"><div class="holder" id="crpHold"><img id="crpImg" alt=""><div class="sel" id="crpSel" style="display:none"></div></div></div>
+    <div class="bar"><span class="vstatus" id="crpInfo" style="align-self:center">Drag on the page to choose the part to keep.</span>
+      <button class="btn secondary small" id="crpAuto">✨ Auto-trim margins</button>
+      <button class="btn secondary small" id="crpAll">Reset</button>
+      <button class="btn secondary small" id="crpNo">Cancel</button>
+      <button class="btn small" id="crpOk">Crop</button></div>
+  </div>
   <div id="main">
     <!-- mobile mode: left side tab bar (Merge / Join / Split) -->
     <div id="mobside">
@@ -268,7 +306,10 @@
         </div>
       </div>
       <div class="vbar">
-        <button class="btn secondary small" id="addSrc" title="Add another page image">＋ Page image</button>
+        <button class="btn secondary small" id="addSrc" title="Add page images or a PDF (every PDF page becomes a page)">＋ Page / PDF</button>
+        <button class="btn secondary small" id="pgPrev" title="Previous page">◀</button>
+        <button class="btn secondary small" id="pgNext" title="Next page">▶</button>
+        <button class="btn secondary small" id="pgMgr" title="Pages: see all pages, reorder, crop, delete">▦ Pages</button>
         <select id="srcSel" title="Source image"></select>
         <button class="btn secondary small" id="zOut" title="Zoom out">−</button>
         <button class="btn secondary small" id="zIn" title="Zoom in">+</button>
@@ -278,7 +319,7 @@
         <button class="btn secondary small" id="panBtn" title="Drag to move the page instead of selecting (touch screens)">✋ Pan</button>
         <button class="btn secondary small" id="pasteBtn" title="Paste a copied picture as a new page (or press Ctrl+V anywhere)">📋 Paste</button>
         <button class="btn secondary small" id="setBtn" title="More settings: card zoom, where boxes are placed, N key step, upscale, display options">⚙</button>
-        <input type="file" id="srcFile" accept="image/*" style="display:none">
+        <input type="file" id="srcFile" accept="image/*,application/pdf,.pdf" multiple style="display:none">
       </div>
       <div class="vset" id="vset">
         <label title="Zoom used when you double-click a card. Leave empty for Auto. Type a percent (e.g. 60), or zoom the page how you like and press Use current."><span>Card zoom</span><input type="number" id="fzIn" min="5" max="400" step="5" placeholder="Auto" style="width:64px;font:inherit;font-size:12px;padding:5px 6px;border-radius:var(--radius-sm);border:1px solid var(--border-strong);background:var(--surface-alt);color:var(--text)"><span>%</span></label>
@@ -919,6 +960,7 @@ function refreshSrcSel(){
 }
 $("addSrc").addEventListener("click", function(){ $("srcFile").click(); });
 function addSourceFile(file){
+  if(file && (file.type === "application/pdf" || /\.pdf$/i.test(file.name || ""))){ importPdf(file); return; }
   if(!file || !/^image\//.test(file.type)) return;
   var fr = new FileReader();
   fr.onload = function(){
@@ -961,7 +1003,7 @@ $("pasteBtn").addEventListener("click", function(){
     toast("No image on the clipboard. Copy a picture first.");
   }).catch(function(){ toast("Could not read the clipboard. Allow it, or press Ctrl+V on this page."); });
 });
-$("srcFile").addEventListener("change", function(){ addSourceFile(this.files[0]); this.value = ""; });
+$("srcFile").addEventListener("change", function(){ Array.prototype.forEach.call(this.files, addSourceFile); this.value = ""; });
 ["dragover", "dragenter"].forEach(function(n){ $("left").addEventListener(n, function(e){ e.preventDefault(); }); });
 $("left").addEventListener("drop", function(e){ e.preventDefault(); var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if(f) addSourceFile(f); });
 
@@ -2047,6 +2089,149 @@ showSource(first && first.src || "s0", function(){
   if(first) selectCard(first.id, {});
 });
 }
+
+/* ===== PDF import, page manager (reorder / crop / delete), prev-next page ===== */
+var PDFJS = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js", PDFW = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+function loadPdfLib(){
+  if(window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+  return new Promise(function(res, rej){
+    var t = document.createElement("script"); t.src = PDFJS;
+    t.onload = function(){ window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFW; res(window.pdfjsLib); };
+    t.onerror = function(){ rej(new Error("pdf.js")); };
+    document.head.appendChild(t);
+  });
+}
+function importPdf(file){
+  toast("Opening PDF…");
+  Promise.all([loadPdfLib(), file.arrayBuffer()]).then(function(r){
+    return r[0].getDocument({ data: r[1] }).promise;
+  }).then(function(pdf){
+    var base = (file.name || "pdf").replace(/\.[^.]+$/, "").slice(0, 20), first = null, n = pdf.numPages;
+    function one(i){
+      if(i > n) return Promise.resolve();
+      toast("Importing page " + i + " of " + n + "…");
+      return pdf.getPage(i).then(function(pg){
+        var v0 = pg.getViewport({ scale: 1 }), sc = Math.min(3, 2400 / Math.max(v0.width, v0.height) * 1.0);
+        sc = Math.max(1.5, Math.min(3, 1800 / v0.width));
+        var v = pg.getViewport({ scale: sc }), c = document.createElement("canvas");
+        c.width = Math.round(v.width); c.height = Math.round(v.height);
+        return pg.render({ canvasContext: c.getContext("2d"), viewport: v }).promise.then(function(){
+          var sr = { id: "s" + uid(), name: base + " p" + i, url: c.toDataURL("image/jpeg", 0.92), zoom: 1 };
+          state.sources.push(sr); if(!first) first = sr.id; dropPlaceholder();
+        });
+      }).then(function(){ return one(i + 1); });
+    }
+    return one(1).then(function(){
+      refreshSrcSel(); save(); renderList();
+      showSource(first, function(){ applyZoom(fitZoom()); stage.scrollTo(padX, padY); toast("PDF added: " + n + " page" + (n > 1 ? "s" : "") + ". Use ▦ Pages to reorder, crop or delete."); });
+    });
+  }).catch(function(){ toast("Could not read this PDF. (PDF import needs an internet connection the first time.)"); });
+}
+function realSrcs(){ return state.sources.filter(function(x){ return !x.placeholder; }); }
+function stepPage(d){
+  var l = realSrcs(); if(l.length < 2){ toast("There is only one page."); return; }
+  var i = 0; l.forEach(function(x, k){ if(x.id === state.srcId) i = k; });
+  showSource(l[(i + d + l.length) % l.length].id, function(){ applyZoom(fitZoom()); stage.scrollTo(padX, padY); });
+}
+$("pgPrev").addEventListener("click", function(){ stepPage(-1); });
+$("pgNext").addEventListener("click", function(){ stepPage(1); });
+var pgm = $("pgm");
+function pgOpen(){ pgDraw(); pgm.classList.add("on"); }
+function pgDraw(){
+  var g = $("pgGrid"); g.innerHTML = ""; var l = realSrcs();
+  if(!l.length){ g.innerHTML = '<div class="vstatus">No pages yet. Tap “Add page / PDF”.</div>'; return; }
+  l.forEach(function(sr, i){
+    var t = document.createElement("div"); t.className = "tile" + (sr.id === state.srcId ? " cur" : "");
+    var used = state.cards.filter(function(c){ return c.src === sr.id && c.rect; }).length;
+    t.innerHTML = '<div class="th"><img alt=""></div><div class="nm"></div><div class="ac"><button data-a="l" title="Move earlier">◀</button><button data-a="c" title="Crop this page">✂</button><button data-a="d" title="Delete this page">🗑</button><button data-a="r" title="Move later">▶</button></div>';
+    t.querySelector("img").src = sr.url;
+    t.querySelector(".nm").textContent = (i + 1) + ". " + sr.name + (used ? " · " + used + " cut" : "");
+    t.querySelector("button[data-a=l]").disabled = i === 0; t.querySelector("button[data-a=r]").disabled = i === l.length - 1;
+    t.querySelector(".th").onclick = function(){ pgm.classList.remove("on"); showSource(sr.id, function(){ applyZoom(fitZoom()); stage.scrollTo(padX, padY); }); };
+    t.querySelector(".ac").onclick = function(e){
+      var a = e.target.getAttribute && e.target.getAttribute("data-a"); if(!a) return;
+      if(a === "l" || a === "r") pgMove(sr.id, a === "l" ? -1 : 1);
+      else if(a === "c") pgCrop(sr.id);
+      else if(a === "d") pgDel(sr.id);
+    };
+    g.appendChild(t);
+  });
+}
+function pgMove(id, d){
+  var i = state.sources.indexOf(srcById(id)), j = i + d;
+  while(j >= 0 && j < state.sources.length && state.sources[j].placeholder) j += d;
+  if(j < 0 || j >= state.sources.length) return;
+  var t = state.sources[i]; state.sources[i] = state.sources[j]; state.sources[j] = t;
+  refreshSrcSel(); save(); pgDraw();
+}
+function pgDel(id){
+  var l = realSrcs(); if(l.length < 2){ toast("Keep at least one page."); return; }
+  var sr = srcById(id), idx = state.sources.indexOf(sr);
+  var n = state.cards.filter(function(c){ return c.src === id && c.rect; }).length;
+  if(!confirm("Delete page “" + sr.name + "”?" + (n ? "\n" + n + " card(s) were cut from it. Their images stay; only the box on the page is removed." : ""))) return;
+  var saved = state.cards.filter(function(c){ return c.src === id; }).map(function(c){ return [c, c.rect]; });
+  var fb = l.filter(function(x){ return x.id !== id; })[0].id;
+  state.sources.splice(idx, 1);
+  saved.forEach(function(p){ p[0].src = fb; p[0].rect = null; });
+  if(state.srcId === id) showSource(fb, function(){ applyZoom(fitZoom()); stage.scrollTo(padX, padY); });
+  refreshSrcSel(); save(); renderList(); pgDraw();
+  toast("Page deleted.", function(){
+    state.sources.splice(idx, 0, sr); saved.forEach(function(p){ p[0].src = id; p[0].rect = p[1]; });
+    refreshSrcSel(); save(); renderList(); pgDraw();
+  });
+}
+/* crop */
+var crp = $("crp"), crpImg = $("crpImg"), crpSel = $("crpSel"), crpHold = $("crpHold"), crpId = null, cr = null, crDrag = null;
+function crpShow(){
+  if(!cr){ crpSel.style.display = "none"; $("crpInfo").textContent = "Drag on the page to choose the part to keep."; return; }
+  var w = crpImg.clientWidth, h = crpImg.clientHeight, k = w / crpImg.naturalWidth;
+  crpSel.style.display = "block"; crpSel.style.left = cr[0] * k + "px"; crpSel.style.top = cr[1] * k + "px";
+  crpSel.style.width = (cr[2] - cr[0]) * k + "px"; crpSel.style.height = (cr[3] - cr[1]) * k + "px";
+  $("crpInfo").textContent = "Keep " + Math.round(cr[2] - cr[0]) + " × " + Math.round(cr[3] - cr[1]) + " px";
+}
+function pgCrop(id){
+  crpId = id; cr = null; crp.classList.add("on");
+  crpImg.onload = crpShow; crpImg.src = srcById(id).url;
+}
+function crpPt(e){
+  var r = crpImg.getBoundingClientRect(), k = crpImg.naturalWidth / r.width;
+  return [Math.max(0, Math.min(crpImg.naturalWidth, (e.clientX - r.left) * k)), Math.max(0, Math.min(crpImg.naturalHeight, (e.clientY - r.top) * k))];
+}
+crpHold.addEventListener("pointerdown", function(e){ e.preventDefault(); crpHold.setPointerCapture(e.pointerId); crDrag = crpPt(e); cr = null; crpShow(); });
+crpHold.addEventListener("pointermove", function(e){
+  if(!crDrag) return; var p = crpPt(e);
+  cr = [Math.min(crDrag[0], p[0]), Math.min(crDrag[1], p[1]), Math.max(crDrag[0], p[0]), Math.max(crDrag[1], p[1])]; crpShow();
+});
+["pointerup", "pointercancel"].forEach(function(ev){ crpHold.addEventListener(ev, function(){ crDrag = null; if(cr && (cr[2] - cr[0] < 20 || cr[3] - cr[1] < 20)){ cr = null; crpShow(); } }); });
+$("crpAll").onclick = function(){ cr = null; crpShow(); };
+$("crpNo").onclick = function(){ crp.classList.remove("on"); };
+$("crpAuto").onclick = function(){            /* find the part that is not white */
+  var c = document.createElement("canvas"), W = c.width = crpImg.naturalWidth, H = c.height = crpImg.naturalHeight, x = c.getContext("2d");
+  x.drawImage(crpImg, 0, 0); var d = x.getImageData(0, 0, W, H).data, x0 = W, y0 = H, x1 = 0, y1 = 0, row, col, i;
+  for(row = 0; row < H; row++) for(col = 0; col < W; col++){ i = (row * W + col) * 4;
+    if(d[i + 3] > 20 && (d[i] < 235 || d[i + 1] < 235 || d[i + 2] < 235)){ if(col < x0) x0 = col; if(col > x1) x1 = col; if(row < y0) y0 = row; if(row > y1) y1 = row; } }
+  if(x1 <= x0 || y1 <= y0){ toast("Nothing to trim."); return; }
+  var m = 12; cr = [Math.max(0, x0 - m), Math.max(0, y0 - m), Math.min(W, x1 + m), Math.min(H, y1 + m)]; crpShow();
+};
+$("crpOk").onclick = function(){
+  if(!cr){ toast("Drag on the page to choose the part to keep (or tap Auto-trim)."); return; }
+  var sr = srcById(crpId), x0 = Math.round(cr[0]), y0 = Math.round(cr[1]), w = Math.round(cr[2] - cr[0]), h = Math.round(cr[3] - cr[1]);
+  var c = document.createElement("canvas"); c.width = w; c.height = h; c.getContext("2d").drawImage(crpImg, x0, y0, w, h, 0, 0, w, h);
+  var old = { url: sr.url, rects: state.cards.filter(function(k){ return k.src === sr.id; }).map(function(k){ return [k, k.rect]; }) };
+  sr.url = /^data:image\/jpeg/.test(old.url) ? c.toDataURL("image/jpeg", 0.92) : c.toDataURL("image/png");
+  old.rects.forEach(function(p){ var r = p[1]; p[0].rect = (r && r[0] >= x0 && r[1] >= y0 && r[2] <= x0 + w && r[3] <= y0 + h) ? [r[0] - x0, r[1] - y0, r[2] - x0, r[3] - y0] : null; });
+  crp.classList.remove("on"); save(); renderList(); pgDraw();
+  if(state.srcId === sr.id) showSource(sr.id, function(){ applyZoom(fitZoom()); stage.scrollTo(padX, padY); });
+  toast("Page cropped.", function(){
+    sr.url = old.url; old.rects.forEach(function(p){ p[0].rect = p[1]; }); save(); renderList(); pgDraw();
+    if(state.srcId === sr.id) showSource(sr.id);
+  });
+};
+$("pgMgr").addEventListener("click", pgOpen);
+$("pgmClose").addEventListener("click", function(){ pgm.classList.remove("on"); });
+$("pgmAdd").addEventListener("click", function(){ $("srcFile").click(); });
+$("srcFile").addEventListener("change", function(){ setTimeout(function(){ if(pgm.classList.contains("on")) pgDraw(); }, 1500); });
+
 if(APP){
   try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(e){}
   idbOpen(function(){ idbGet(function(d){ PRE = d; start(); }); });
