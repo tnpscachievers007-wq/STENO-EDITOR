@@ -1577,7 +1577,7 @@ $("importFile").addEventListener("change", function(){
   var all = [], names = [], srcs = [], addedPages = 0, addedCards = 0;
   files.reduce(function(chain, f, fi){
     return chain.then(function(){ return readFileText(f).then(function(tx){
-      if(/var DEFAULT_CARDS = \[/.test(tx) && /var DEFAULT_SRC = "/.test(tx) && !/var EMBEDDED_STATE = /.test(tx)){      /* an editor file: every page goes in at the end, each with its own list */
+      if(/^var DEFAULT_CARDS = \[/m.test(tx) && /^var DEFAULT_SRC = "/m.test(tx) && !/^var EMBEDDED_STATE = /m.test(tx)){      /* an editor file: every page goes in at the end, each with its own list */
         var n = importEditorPages(tx, f.name); if(n.pages){ addedPages += n.pages; addedCards += n.cards; names.push(f.name); return; }
       }
       var r = parseImportedHtml(tx); names.push(f.name);
