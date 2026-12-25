@@ -382,7 +382,7 @@ function uid(){ return Math.random().toString(36).slice(2, 9) + Date.now().toStr
 function $(id){ return document.getElementById(id); }
 function clone(a){ return a.map(function(c){ return Object.assign({}, c, { rect: c.rect ? c.rect.slice() : null }); }); }
 
-var state = { cards: [], sources: [], sel: null, srcId: "s0", scale: 1, focusZoom: 0, bring: true, ctrlCard: null, placeX: 12.5, placeY: 50, nStep: 20, mobX: 50, mobY: 50, nX: 0, nY: 10 };
+var state = { cards: [], lists: {}, sources: [], sel: null, srcId: "s0", scale: 1, focusZoom: 0, bring: true, ctrlCard: null, placeX: 12.5, placeY: 50, nStep: 20, mobX: 50, mobY: 50, nX: 0, nY: 10 };
 var history = [];
 var defaultCards = DEFAULT_CARDS.map(function(c){ return { id: uid(), text: c.text, image: c.image, rect: c.rect, src: "s0" }; });
 
@@ -418,7 +418,7 @@ function idbGet(cb){
 function idbWrite(){
   if(!idbDb) return;
   try{
-    var data = { cards: state.cards, sources: state.sources.filter(function(s){ return !s.placeholder; }), scale: state.scale, focusZoom: state.focusZoom, bring: state.bring, placeX: state.placeX, placeY: state.placeY, nStep: state.nStep, mobX: state.mobX, mobY: state.mobY, nX: state.nX, nY: state.nY, fileName: NAME };
+    var data = { cards: state.cards, lists: listsForSave(), cardsSrc: state.srcId, sources: state.sources.filter(function(s){ return !s.placeholder; }), scale: state.scale, focusZoom: state.focusZoom, bring: state.bring, placeX: state.placeX, placeY: state.placeY, nStep: state.nStep, mobX: state.mobX, mobY: state.mobY, nX: state.nX, nY: state.nY, fileName: NAME };
     var tx = idbDb.transaction("kv", "readwrite"); tx.objectStore("kv").put(data, "state");
     tx.onerror = function(){ if(!warned){ warned = true; toast("Could not save in this browser. Download the zip to keep your work."); } };
   }catch(e){}
@@ -431,12 +431,13 @@ function save(){
   if(APP){ idbSave(); return; }
   try{
     var extra = state.sources.filter(function(s){ return s.id !== "s0"; });
-    localStorage.setItem(KEY, JSON.stringify({ cards: state.cards, scale: state.scale, focusZoom: state.focusZoom, bring: state.bring, placeX: state.placeX, placeY: state.placeY, nStep: state.nStep, mobX: state.mobX, mobY: state.mobY, nX: state.nX, nY: state.nY, fileName: NAME }));
+    localStorage.setItem(KEY, JSON.stringify({ cards: state.cards, lists: listsForSave(), cardsSrc: state.srcId, scale: state.scale, focusZoom: state.focusZoom, bring: state.bring, placeX: state.placeX, placeY: state.placeY, nStep: state.nStep, mobX: state.mobX, mobY: state.mobY, nX: state.nX, nY: state.nY, fileName: NAME }));
     try{ localStorage.setItem(KEY + "::src", JSON.stringify(extra)); }catch(e){ localStorage.removeItem(KEY + "::src"); }
   }catch(e){
     if(!warned){ warned = true; toast("Browser storage is full or blocked. Download the zip to keep your work."); }
   }
 }
+var loadedLists = null, loadedSrc = null;
 function load(){
   state.sources = DEFAULT_SRC ? [{ id: "s0", name: PAGE_NAME, url: DEFAULT_SRC }] : [{ id: "s0", name: "(no page image yet)", url: placeholderUrl(), placeholder: true }];
   var ok = false;
@@ -449,13 +450,13 @@ function load(){
     if(d.fileName) NAME = d.fileName;
   }
   if(APP && PRE && PRE.cards && PRE.cards.length){
-    applySettings(PRE); state.cards = PRE.cards; (PRE.sources || []).forEach(function(x){ state.sources.push(x); }); ok = true;
+    applySettings(PRE); state.cards = PRE.cards; loadedLists = PRE.lists; loadedSrc = PRE.cardsSrc; (PRE.sources || []).forEach(function(x){ state.sources.push(x); }); ok = true;
   } else if(!APP){
     try{
       var raw = localStorage.getItem(KEY);
       if(raw){
         var d = JSON.parse(raw);
-        if(d && d.cards && d.cards.length){ state.cards = d.cards; applySettings(d); ok = true; }
+        if(d && d.cards && d.cards.length){ state.cards = d.cards; applySettings(d); ok = true; loadedLists = d.lists; loadedSrc = d.cardsSrc; }
       }
       var rs = localStorage.getItem(KEY + "::src");
       if(rs) JSON.parse(rs).forEach(function(x){ state.sources.push(x); });
@@ -465,8 +466,10 @@ function load(){
   dropPlaceholder();
   var valid = {}; state.sources.forEach(function(x){ valid[x.id] = true; });
   var fb = state.sources[0].id;
-  state.cards.forEach(function(c){ if(!valid[c.src]) { c.src = fb; c.rect = null; } });
-  state.srcId = fb;
+  var all = {}; if(loadedLists) Object.keys(loadedLists).forEach(function(k){ all[k] = loadedLists[k]; });
+  all[(loadedLists && valid[loadedSrc]) ? loadedSrc : fb] = state.cards;           /* an older save had ONE list: it stays on the first page */
+  Object.keys(all).forEach(function(k){ if(!valid[k]){ delete all[k]; return; } all[k].forEach(function(c){ if(c.src !== k){ c.src = k; c.rect = null; } }); });
+  state.srcId = fb; state.cards = all[fb] || [{ id: uid(), text: "", image: null, rect: null, src: fb }]; delete all[fb]; state.lists = all;
 }
 
 /* ---------- toast ---------- */
@@ -506,6 +509,21 @@ function undo(){
 function idxOf(id){ for(var i = 0; i < state.cards.length; i++) if(state.cards[i].id === id) return i; return -1; }
 function curCard(){ var i = idxOf(state.sel); return i < 0 ? null : state.cards[i]; }
 function srcById(id){ for(var i = 0; i < state.sources.length; i++) if(state.sources[i].id === id) return state.sources[i]; return state.sources[0]; }
+/* every page has its OWN text list. state.cards = the list of the page you are on; state.lists = the lists of all other pages */
+function switchList(id){
+  state.lists[state.srcId] = state.cards;
+  var l = state.lists[id]; delete state.lists[id];
+  if(!l || !l.length) l = [{ id: uid(), text: "", image: null, rect: null, src: id }];
+  state.cards = l; state.sel = l[0].id; state.ctrlCard = null; state.mobMerge = false; history = [];
+  renderList(); updateStatus(); save();
+  try{ if(typeof mob !== "undefined" && mob && mob.mode) mobSyncText(); }catch(e){}
+}
+function listOf(id){ return id === state.srcId ? state.cards : (state.lists[id] || []); }
+function allCards(){
+  var out = []; state.sources.forEach(function(x){ if(!x.placeholder) out = out.concat(listOf(x.id)); });
+  return out.length ? out : state.cards;
+}
+function listsForSave(){ var o = {}; Object.keys(state.lists).forEach(function(k){ o[k] = state.lists[k]; }); o[state.srcId] = state.cards; return o; }
 function blank(){ return { id: uid(), text: "", image: null, rect: null, src: state.srcId }; }
 function empty(c){ return !c.text && !c.image; }
 
@@ -520,6 +538,7 @@ function loadImage(url){
 }
 function showSource(id, cb){
   var s = srcById(id);
+  if(s.id !== state.srcId) switchList(s.id);
   state.srcId = s.id;
   var sel = $("srcSel"); sel.value = s.id;
   loadImage(s.url).then(function(im){
@@ -1562,8 +1581,8 @@ function mapSources(srcs, cards){
   return map;
 }
 function askImport(names, all, imgs, txts, srcs){
-  var emptyImg = state.cards.filter(function(c){ return !c.image; }).length;
-  var emptyTxt = state.cards.filter(function(c){ return !(c.text || "").trim(); }).length;
+  var emptyImg = allCards().filter(function(c){ return !c.image; }).length;
+  var emptyTxt = allCards().filter(function(c){ return !(c.text || "").trim(); }).length;
   var withPage = imgs.filter(function(c){ return c.rect && c.srcKey; }).length;
   var body = "<b>" + esc(names.join(", ")) + "</b><br>Found <b>" + imgs.length + "</b> image" + (imgs.length === 1 ? "" : "s") + " and <b>" + txts.length + "</b> word" + (txts.length === 1 ? "" : "s") + "." +
     (withPage ? "<br><b>" + withPage + "</b> image" + (withPage === 1 ? "" : "s") + " come with their page position, so you can see and re-cut them here." : "") + "<br>" +
@@ -1580,7 +1599,7 @@ function doFill(imgs, txts, srcs){
   mutate(function(){
     return "Imported: " + stat.i + " image" + (stat.i === 1 ? "" : "s") + " and " + stat.t + " word" + (stat.t === 1 ? "" : "s") + " placed" + (stat.n ? ", " + stat.n + " new card" + (stat.n === 1 ? "" : "s") + " added" : "") + ".";
   }, function(){
-    var W = state.cards, ii = 0, ti = 0;
+    var W = allCards(), ii = 0, ti = 0;
     W.forEach(function(c){
       if(!c.image && ii < imgs.length){ put(c, imgs[ii++]); }
       if(!(c.text || "").trim() && ti < txts.length){ c.text = txts[ti++]; }
@@ -1603,7 +1622,7 @@ function doAppend(all, srcs){
   var add = all.filter(function(c){ return c.image || (c.text || "").trim(); });
   var map = mapSources(srcs, add);
   mutate(function(){ return add.length + " card" + (add.length === 1 ? "" : "s") + " added at the end."; }, function(){
-    var W = state.cards;
+    var W = allCards();
     while(W.length > 1 && empty(W[W.length - 1])) W.pop();
     add.forEach(function(c){
       var b = blank(); b.image = c.image || null; b.text = (c.text || "").trim();
@@ -1618,7 +1637,7 @@ function doAppend(all, srcs){
    With the page: each word also carries rect + src, and var EDITOR_SOURCES holds the page image(s), so this editor can show and re-cut the strokes. */
 function buildImportHtml(withPage){
   var used = {};
-  var words = state.cards.filter(function(c){ return c.image || (c.text || "").trim(); }).map(function(c){
+  var words = allCards().filter(function(c){ return c.image || (c.text || "").trim(); }).map(function(c){
     var o = { id: uid(), text: (c.text || "").trim(), image: c.image || null, audio: null };
     if(withPage && c.image && c.rect){ o.rect = c.rect; o.src = c.src; used[c.src] = 1; }
     return o;
@@ -1644,8 +1663,8 @@ function doDownloadImport(withPage){
   toast("HTML downloaded (" + (html.length / 1e6).toFixed(1) + " MB).");
 }
 $("importHtmlBtn").addEventListener("click", function(){
-  if(!state.cards.some(function(c){ return c.image || (c.text || "").trim(); })){ toast("Nothing to export yet."); return; }
-  if(!state.cards.some(function(c){ return c.image && c.rect; })){ downloadImport(false); return; }
+  if(!allCards().some(function(c){ return c.image || (c.text || "").trim(); })){ toast("Nothing to export yet."); return; }
+  if(!allCards().some(function(c){ return c.image && c.rect; })){ downloadImport(false); return; }
   openModal("HTML to import", "Choose what the file should carry.", [
     { label: "With the page image (editable)<small>Strokes, words and the page they were cut from. After importing, you can see where each stroke was cut and re-cut it. Bigger file.</small>", fn: function(){ downloadImport(true); } },
     { label: "Strokes and words only<small>Small file. Imported strokes cannot show their page position.</small>", secondary: true, fn: function(){ downloadImport(false); } },
@@ -2194,15 +2213,20 @@ function peMove(d){
 }
 function peDelete(){
   var l = realSrcs(); if(l.length < 2){ toast("Keep at least one page."); return; }
-  var id = peId, sr = srcById(id), idx = state.sources.indexOf(sr), pos = peIdx();
-  var n = state.cards.filter(function(c){ return c.src === id && c.rect; }).length;
-  if(!confirm("Delete page " + (pos + 1) + " “" + sr.name + "”?" + (n ? "\n" + n + " card(s) were cut from it. Their images stay; only the box on the page is removed." : ""))) return;
-  var saved = state.cards.filter(function(c){ return c.src === id; }).map(function(c){ return [c, c.rect]; });
-  var rest = l.filter(function(x){ return x.id !== id; }), fb = rest[0].id, nextId = rest[Math.min(pos, rest.length - 1)].id;
-  state.sources.splice(idx, 1); saved.forEach(function(p){ p[0].src = fb; p[0].rect = null; });
-  if(state.srcId === id) state.srcId = fb;
-  refreshSrcSel(); save(); renderList(); peId = nextId;
-  pePush("Page deleted.", function(){ state.sources.splice(idx, 0, sr); saved.forEach(function(p){ p[0].src = id; p[0].rect = p[1]; }); peId = id; }); peShow();
+  var id = peId, sr = srcById(id), idx = state.sources.indexOf(sr), pos = peIdx(), lst = listOf(id);
+  var n = lst.filter(function(c){ return c.text || c.image; }).length;
+  if(!confirm("Delete page " + (pos + 1) + " “" + sr.name + "”?" + (n ? "\nIts own text list (" + n + " filled card" + (n > 1 ? "s" : "") + ") is deleted with it." : ""))) return;
+  var rest = l.filter(function(x){ return x.id !== id; }), nextId = rest[Math.min(pos, rest.length - 1)].id, wasCur = state.srcId === id, oldCards = state.cards;
+  state.sources.splice(idx, 1);
+  if(wasCur){ state.srcId = nextId; state.cards = state.lists[nextId] || [{ id: uid(), text: "", image: null, rect: null, src: nextId }]; delete state.lists[nextId]; state.sel = state.cards[0].id; history = []; }
+  else delete state.lists[id];
+  refreshSrcSel(); save(); renderList(); drawBoxes(); updateStatus(); peId = nextId;
+  pePush("Page deleted.", function(){
+    state.sources.splice(idx, 0, sr);
+    if(wasCur){ state.lists[state.srcId] = state.cards; state.srcId = id; state.cards = oldCards; state.sel = oldCards[0] && oldCards[0].id; history = []; }
+    else state.lists[id] = lst;
+    peId = id; drawBoxes(); updateStatus();
+  }); peShow();
 }
 function pePt(e){
   var r = peImg.getBoundingClientRect(), k = peImg.naturalWidth / r.width;
@@ -2212,10 +2236,10 @@ function peCropTo(x0, y0, x1, y1){               /* keep only this part of the p
   var sr = srcById(peId); x0 = Math.round(x0); y0 = Math.round(y0); var w = Math.round(x1 - x0), h = Math.round(y1 - y0);
   if(w < 20 || h < 20) return;
   var c = document.createElement("canvas"); c.width = w; c.height = h; c.getContext("2d").drawImage(peImg, x0, y0, w, h, 0, 0, w, h);
-  var old = { url: sr.url, rects: state.cards.filter(function(k){ return k.src === sr.id; }).map(function(k){ return [k, k.rect]; }) };
+  var old = { url: sr.url, rects: listOf(sr.id).map(function(k){ return [k, k.rect]; }) };
   sr.url = /^data:image\/jpeg/.test(old.url) ? c.toDataURL("image/jpeg", 0.92) : c.toDataURL("image/png");
   old.rects.forEach(function(p){ var r = p[1]; p[0].rect = (r && r[0] >= x0 && r[1] >= y0 && r[2] <= x0 + w && r[3] <= y0 + h) ? [r[0] - x0, r[1] - y0, r[2] - x0, r[3] - y0] : null; });
-  var id = sr.id; save(); renderList();
+  var id = sr.id; save(); renderList(); drawBoxes();
   pePush("Page cropped.", function(){ sr.url = old.url; old.rects.forEach(function(p){ p[0].rect = p[1]; }); peId = id; });
   peShow();
 }
