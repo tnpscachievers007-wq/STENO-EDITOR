@@ -321,7 +321,8 @@
         <button class="btn secondary small on" id="bringBtn" title="ON: click inside a box on the page and that box's image goes to the row BELOW the selected row (the images in between shift, text never moves) and that row becomes selected, so the next click fills the row after it. When several boxes overlap, the box whose centre is nearest to your click is used. OFF: a click just selects that card.">⤴ Bring card here</button>
         <button class="btn secondary small" id="wheelBtn" title="ON: the mouse wheel scrolls the page up and down (Ctrl + wheel still zooms). OFF: the wheel zooms.">↕ Wheel scroll</button>
         <button class="btn secondary small" id="panBtn" title="Drag to move the page instead of selecting (touch screens)">✋ Pan</button>
-        <button class="btn secondary small" id="copyBtn" title="Copy the selected card's image to the clipboard (so you can paste it anywhere)">⧉ Copy image</button>
+        <button class="btn secondary small" id="copyBtn" title="Click it ON, then drag an area on the page: that area is copied to the clipboard as soon as you let go. Click it again to turn it OFF.">⧉ Copy image</button>
+        <button class="btn secondary small" id="copyPgBtn" title="Copy the whole page image to the clipboard">⧉ Copy page</button>
         <button class="btn secondary small" id="pasteBtn" title="Paste a copied picture as a new page (or press Ctrl+V anywhere)">📋 Paste</button>
         <button class="btn secondary small" id="setBtn" title="More settings: card zoom, where boxes are placed, N key step, upscale, display options">⚙</button>
         <input type="file" id="srcFile" accept="image/*,application/pdf,.pdf" multiple style="display:none">
@@ -828,12 +829,13 @@ function endDrag(e, cancel){
     // a simple click or tap: pick the nearest box under the pointer (boxes can overlap)
     var p = toImg(e);
     if(mob && mob.mode === "img" && e.pointerType === "touch"){ mobTap(p, e.clientX, e.clientY); return; }
-    tapAt(p);
+    if(!copyMode) tapAt(p);
     return;
   }
   var x0 = Math.round(Math.min(d.x0, d.x1)), y0 = Math.round(Math.min(d.y0, d.y1));
   var x1 = Math.round(Math.max(d.x0, d.x1)), y1 = Math.round(Math.max(d.y0, d.y1));
   if(x1 - x0 < 12 || y1 - y0 < 12){ toast("That selection is too small."); return; }
+  if(copyMode){ copyArea(x0, y0, x1, y1); return; }                      /* ⧉ Copy image is ON: copy this area, change nothing */
   if(state.mobMerge && !d.ctrl){ mergeToPrev(x0, y0, x1, y1); return; }   /* Merge is on: this box joins the previous card */
   assignCrop(x0, y0, x1, y1, !!d.ctrl);
 }
@@ -2271,10 +2273,17 @@ function copyImage(url, msg){
     }, "image/png");
   }, function(){ toast("Could not read the image."); });
 }
+var copyMode = false;
 $("copyBtn").addEventListener("click", function(){
-  var c = curCard(); if(!c){ toast("Select a card first."); return; }
-  copyImage(c.image, "Card " + (idxOf(c.id) + 1) + " image copied.");
+  copyMode = !copyMode; this.classList.toggle("on", copyMode);
+  toast(copyMode ? "Copy mode ON: drag an area on the page and it is copied when you let go. Tap ⧉ Copy image again to stop." : "Copy mode OFF.");
 });
+function copyArea(x0, y0, x1, y1){
+  var cv = document.createElement("canvas"); cv.width = x1 - x0; cv.height = y1 - y0;
+  cv.getContext("2d").drawImage(srcCanvas, x0, y0, x1 - x0, y1 - y0, 0, 0, x1 - x0, y1 - y0);
+  copyImage(cv.toDataURL("image/png"), "Area copied (" + (x1 - x0) + " × " + (y1 - y0) + "). Copy mode is still ON.");
+}
+$("copyPgBtn").addEventListener("click", function(){ var sr = srcById(state.srcId); copyImage(sr && !sr.placeholder && sr.url, "Page image copied."); });
 $("peCopy").addEventListener("click", function(){ var sr = srcById(peId); copyImage(sr && sr.url, "Page image copied."); });
 
 if(APP){
