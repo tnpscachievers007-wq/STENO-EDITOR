@@ -337,7 +337,9 @@
         <button type="button" class="mbb" id="mbPg0" title="Previous page">⏮ Page</button>
         <button type="button" class="mbb" id="mbPg1" title="Next page">Page ⏭</button>
         <button type="button" class="mbb" id="mbWords" title="Add words: paste a list, one per line">＋ Words</button>
+        <button type="button" class="mbb" id="mbPaste" title="Paste the words from the clipboard into this page (one per line)">📋 Paste</button>
         <button type="button" class="mbb" id="mbCopy" title="Copy the whole page image">⧉ Copy</button>
+        <button type="button" class="mbb" id="mbCopyNx" title="Go to the next page and copy its whole image">⧉ Next page</button>
         <button type="button" class="mbb" id="mbPrev" title="Previous card">◀</button>
         <button type="button" class="mbb" id="mbNext" title="Next card">▶</button>
         <button type="button" class="mbb" id="mbLine" title="Next line: photo left edge on the X line, bottom of the last box on the Y line (set in the settings)">⇤↓</button>
@@ -2437,6 +2439,32 @@ $("mbPg0").addEventListener("click", function(){ stepPage(-1); });
 $("mbPg1").addEventListener("click", function(){ stepPage(1); });
 $("mbWords").addEventListener("click", function(){ $("wordsBtn").click(); });
 $("mbCopy").addEventListener("click", function(){ var sr = srcById(state.srcId); copyImage(sr && !sr.placeholder && sr.url, "Whole page copied."); });
+/* mobile: paste the words from the clipboard straight into this page (same rule as ＋ Words) */
+function addWordLines(lines){
+  var firstNew = null;
+  mutate(lines.length + " word" + (lines.length === 1 ? "" : "s") + " pasted into this page.", function(){
+    var k = 0;
+    state.cards.forEach(function(c){ if(k < lines.length && !(c.text || "").trim()){ c.text = lines[k++]; if(!firstNew) firstNew = c.id; } });
+    while(k < lines.length){ var b = blank(); b.text = lines[k++]; state.cards.push(b); if(!firstNew) firstNew = b.id; }
+    state.sel = firstNew;
+  });
+  try{ if(mob && mob.mode) mobSyncText(); }catch(e){}
+}
+$("mbPaste").addEventListener("click", function(){
+  if(!navigator.clipboard || !navigator.clipboard.readText){ toast("This browser cannot paste from a button. Use ＋ Words instead."); $("wordsBtn").click(); return; }
+  navigator.clipboard.readText().then(function(t){
+    var lines = String(t || "").split(/\r?\n/).map(function(x){ return x.trim(); }).filter(Boolean);
+    if(!lines.length){ toast("The clipboard has no text."); return; }
+    addWordLines(lines);
+  }, function(){ toast("Paste was blocked. Allow clipboard access, or paste in the ＋ Words box."); $("wordsBtn").click(); });
+});
+$("mbCopyNx").addEventListener("click", function(){
+  var l = realSrcs(), i = 0; l.forEach(function(x, k){ if(x.id === state.srcId) i = k; });
+  if(i >= l.length - 1){ toast("This is the last page."); return; }
+  var nx = l[i + 1];
+  showSource(nx.id, function(){ applyZoom(fitZoom()); stage.scrollTo(padX, padY); });
+  copyImage(nx.url, "Page " + (i + 2) + " of " + l.length + " copied. You are now on it.");
+});
 $("libBtn").addEventListener("click", libOpen);
 $("libClose").addEventListener("click", function(){ libEl.classList.remove("on"); });
 $("libAdd").addEventListener("click", function(){ $("libFile").click(); });
