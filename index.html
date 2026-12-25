@@ -267,6 +267,7 @@
     </div>
     <button class="btn secondary small" id="wordsBtn" title="Paste a list of words, one per line, to make new cards (or fill the cards that have no word yet)">＋ Words</button>
     <button class="btn secondary small" id="delWordsBtn" title="Delete the words of ALL cards. The strokes (images) stay. You can undo.">🗑 Delete words</button>
+    <button class="btn secondary small" id="delImgsBtn" title="Delete the images (strokes) of ALL cards on this page. The words stay. You can undo.">🗑 Delete images</button>
     <button class="btn secondary small" id="importBtn" title="Bring the strokes and words of another HTML file into this editor">📄 Import HTML</button>
     <button class="btn secondary small" id="dupBtn" title="Find and remove duplicate words">🧹 Remove duplicates</button>
     <button class="btn secondary small" id="tipsBtn" title="Show or hide the tips">? Tips</button>
@@ -1401,6 +1402,15 @@ function deleteAllWords(){
   if(mob && mob.mode) mobSyncText();
 }
 $("delWordsBtn").addEventListener("click", deleteAllWords);
+/* delete all the images only (words stay) */
+function deleteAllImages(){
+  var n = 0; state.cards.forEach(function(c){ if(c.image) n++; });
+  if(!n){ toast("There are no images to delete on this page."); return; }
+  if(!confirm("Delete the images of all " + n + " cards on this page? The words stay. You can undo it right after.")) return;
+  mutate("Deleted " + n + " images. The words stay.", function(){ state.cards.forEach(function(c){ c.image = null; c.rect = null; }); });
+  if(mob && mob.mode) mobSyncText();
+}
+$("delImgsBtn").addEventListener("click", deleteAllImages);
 
 /* reset */
 $("resetBtn").addEventListener("click", function(){
