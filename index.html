@@ -135,6 +135,12 @@
   #rdSide .ib.green{border:4px solid #16a34a;}
   #rdSide .ib img{max-width:100%;max-height:34vh;}
   #rdSide .ac{display:flex;gap:8px;flex-wrap:wrap;}
+  #rdSide .lbl{flex-wrap:wrap;}
+  #rdPv{position:relative;height:56vh;min-height:260px;overflow:auto;background:#fff;border:4px solid #16a34a;border-radius:8px;display:flex;touch-action:pan-x pan-y;}
+  #rdPw{position:relative;margin:auto;flex:0 0 auto;line-height:0;}
+  #rdPi{display:block;user-select:none;-webkit-user-drag:none;max-width:none;}
+  #rdHl{position:absolute;border:3px solid #16a34a;background:rgba(22,163,74,.14);box-shadow:0 0 0 9999px rgba(0,0,0,.42);pointer-events:none;display:none;}
+  #rdPmsg{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:12px;color:#666;font-size:13px;background:#fff;}
   #mobside{display:none;}
   #app.mob.mob-img #mobside{display:flex;flex-direction:column;justify-content:space-evenly;align-items:stretch;gap:10px;flex:0 0 auto;width:calc(64px + env(safe-area-inset-left,0px));padding:8px 6px 8px calc(6px + env(safe-area-inset-left,0px));background:var(--surface);border-right:1px solid var(--border);z-index:5;}
   .mbb.side{min-width:0;width:100%;height:auto;min-height:48px;max-height:84px;flex:1 1 0;padding:0 2px;font-size:13px;}
@@ -278,8 +284,13 @@
     <div class="bd"><div id="rdText"></div>
       <div id="rdSide">
         <div><div class="lbl">Image in the HTML <span id="rdTag"></span></div><div class="ib" id="rdHi">Tap a word on the left.</div></div>
-        <div><div class="lbl">Image in the editor <button class="btn secondary small" id="rdMp">‹</button><span id="rdMn"></span><button class="btn secondary small" id="rdMx">›</button></div><div class="ib green" id="rdEi">—</div></div>
-        <div class="ac"><button class="btn" id="rdMerge" title="Join the HTML image (left) and the editor image (right, green border). Only this HTML file changes.">⧉ Merge</button><button class="btn secondary" id="rdRestore">↺ Restore original image</button></div>
+        <div class="edblk"><div class="lbl">Image in the editor <span id="rdWhere"></span></div>
+          <div class="lbl"><button class="btn secondary small" id="rdBf" title="The card BEFORE this one">⏮ Before</button><button class="btn secondary small" id="rdAf" title="The card AFTER this one">After ⏭</button>
+            <button class="btn secondary small" id="rdMp" title="Another card with the same text">‹</button><span id="rdMn"></span><button class="btn secondary small" id="rdMx" title="Another card with the same text">›</button>
+            <button class="btn secondary small" id="rdFit" title="Show the whole page">Page</button><button class="btn secondary small" id="rdFoc" title="Zoom to the card">Card</button></div>
+          <div id="rdPv"><div id="rdPw"><img id="rdPi" alt=""><div id="rdHl"></div></div><div id="rdPmsg"></div></div>
+          <div class="vstatus">Mouse wheel = zoom · Ctrl + wheel = scroll up / down</div></div>
+        <div class="ac"><button class="btn" id="rdMerge" title="Join the HTML image (left) and the editor card you are looking at (right, green border). Only this HTML file changes.">⧉ Merge</button><button class="btn secondary" id="rdRestore">↺ Restore original image</button></div>
       </div>
     </div>
   </div>
@@ -2442,7 +2453,7 @@ function rdOpen(id){
   Promise.all([lget("f:" + id), lget("e:" + id)]).then(function(r){
     if(!r[0]){ toast("That file is missing from the library."); return; }
     var f = findState(r[0].html); if(!f){ toast("Could not read that HTML."); return; }
-    curH = { id: id, name: r[0].name, html: r[0].html, f: f, edits: r[1] || {}, sel: -1, ci: 0, map: edMap() };
+    curH = { id: id, name: r[0].name, html: r[0].html, f: f, edits: r[1] || {}, sel: -1, ci: 0, map: edMap(), view: null, loc: null, pvUrl: null };
     $("rdTitle").textContent = curH.name; rdEl.classList.add("on"); rdDraw(); rdSide();
   }, function(){ toast("Could not open it."); });
 }
@@ -2464,22 +2475,71 @@ $("rdText").addEventListener("click", function(e){
   var o = $("rdText").querySelector(".w.sel"); if(o) o.classList.remove("sel"); el.classList.add("sel"); rdSide();
 });
 function rdMatches(){ var w = curH && curH.f.st.words[curH.sel]; return w ? (curH.map[normT(w.text)] || []) : []; }
+function rdLocate(card){                           /* which page list holds this card, and where */
+  for(var k = 0; k < state.sources.length; k++){
+    var sr = state.sources[k]; if(sr.placeholder) continue;
+    var l = listOf(sr.id), i = l.indexOf(card); if(i > -1) return { l: l, i: i, sr: sr };
+  }
+  return { l: [card], i: 0, sr: null };
+}
 function rdSide(){
-  var w = curH.f.st.words[curH.sel], hi = $("rdHi"), ei = $("rdEi"); hi.innerHTML = ""; ei.innerHTML = "";
-  if(!w){ hi.textContent = "Tap a word on the left."; ei.textContent = "—"; $("rdMn").textContent = ""; $("rdTag").textContent = ""; return; }
+  var w = curH.f.st.words[curH.sel], hi = $("rdHi"); hi.innerHTML = "";
+  if(!w){ hi.textContent = "Tap a word on the left."; $("rdMn").textContent = ""; $("rdTag").textContent = ""; curH.view = null; rdPaint(true); return; }
   var im = document.createElement("img"); im.src = curH.edits[w.id] || w.image; hi.appendChild(im);
   $("rdTag").textContent = curH.edits[w.id] ? "(merged)" : "";
-  var ms = rdMatches();
-  if(!ms.length){ ei.textContent = "No card with “" + w.text + "” and an image in the editor."; $("rdMn").textContent = ""; }
-  else { curH.ci = Math.max(0, Math.min(curH.ci, ms.length - 1)); var i2 = document.createElement("img"); i2.src = ms[curH.ci].image; ei.appendChild(i2); $("rdMn").textContent = (curH.ci + 1) + " / " + ms.length; }
+  var ms = rdMatches(); curH.ci = Math.max(0, Math.min(curH.ci, ms.length - 1));
+  $("rdMn").textContent = ms.length > 1 ? (curH.ci + 1) + " / " + ms.length : "";
   $("rdMp").style.display = $("rdMx").style.display = ms.length > 1 ? "" : "none";
-  $("rdMerge").disabled = !ms.length; $("rdRestore").disabled = !curH.edits[w.id];
+  curH.view = ms.length ? ms[curH.ci] : null; $("rdRestore").disabled = !curH.edits[w.id];
+  rdPaint(true);
 }
+/* the editor card shown inside the FULL page it was cut from, only the card highlighted */
+var pvk = 1, pvRect = null, pvW = 1, pvH = 1;
+function rdPaint(focus){
+  var c = curH.view, pi = $("rdPi"), msg = $("rdPmsg"), w = curH.f.st.words[curH.sel];
+  $("rdMerge").disabled = !c;
+  if(!c){ $("rdPw").style.display = "none"; msg.style.display = "flex"; msg.textContent = w ? "No card with “" + w.text + "” and an image in the editor." : "—"; $("rdWhere").textContent = ""; $("rdBf").disabled = $("rdAf").disabled = true; return; }
+  var loc = rdLocate(c); curH.loc = loc; msg.style.display = "none"; $("rdPw").style.display = "";
+  $("rdWhere").textContent = "· card " + (loc.i + 1) + " of " + loc.l.length + (loc.sr ? " · " + loc.sr.name : "");
+  $("rdBf").disabled = loc.i === 0; $("rdAf").disabled = loc.i >= loc.l.length - 1;
+  var onPage = loc.sr && c.rect && c.src === loc.sr.id, url = onPage ? loc.sr.url : c.image;
+  pvRect = onPage ? c.rect : null;
+  var go = function(){ pvW = pi.naturalWidth; pvH = pi.naturalHeight; rdView("page"); };
+  if(curH.pvUrl === url && pi.complete && pi.naturalWidth){ go(); } else { curH.pvUrl = url; pi.onload = go; pi.src = url; }
+}
+function rdView(mode){
+  var pv = $("rdPv"), pi = $("rdPi"), hl = $("rdHl"), cw = pv.clientWidth - 8, ch = pv.clientHeight - 8;
+  var fitK = Math.min(cw / pvW, ch / pvH);
+  if(mode === "page") pvk = fitK;
+  else if(mode === "card" && pvRect) pvk = Math.max(fitK, Math.min(8, cw * 0.8 / Math.max(1, pvRect[2] - pvRect[0]), ch * 0.8 / Math.max(1, pvRect[3] - pvRect[1])));
+  rdApply();
+  if(mode === "card" && pvRect){
+    var pw = $("rdPw"); pv.scrollLeft = pw.offsetLeft + (pvRect[0] + pvRect[2]) / 2 * pvk - pv.clientWidth / 2;
+    pv.scrollTop = pw.offsetTop + (pvRect[1] + pvRect[3]) / 2 * pvk - pv.clientHeight / 2;
+  } else { pv.scrollLeft = 0; pv.scrollTop = 0; }
+}
+function rdApply(){
+  var pi = $("rdPi"), hl = $("rdHl"); pi.style.width = Math.round(pvW * pvk) + "px"; pi.style.height = Math.round(pvH * pvk) + "px";
+  if(pvRect){ hl.style.display = "block"; hl.style.left = pvRect[0] * pvk + "px"; hl.style.top = pvRect[1] * pvk + "px"; hl.style.width = (pvRect[2] - pvRect[0]) * pvk + "px"; hl.style.height = (pvRect[3] - pvRect[1]) * pvk + "px"; }
+  else hl.style.display = "none";
+}
+$("rdPv").addEventListener("wheel", function(e){
+  e.preventDefault(); var pv = $("rdPv"), pi = $("rdPi"), m = e.deltaMode === 1 ? 33 : 1;
+  if(e.ctrlKey){ pv.scrollTop += e.deltaY * m; pv.scrollLeft += e.deltaX * m; return; }          /* Ctrl + wheel: up / down */
+  var r = pi.getBoundingClientRect(), fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height;
+  var fitK = Math.min((pv.clientWidth - 8) / pvW, (pv.clientHeight - 8) / pvH);
+  pvk = Math.max(fitK * 0.5, Math.min(14, pvk * Math.pow(1.0015, -e.deltaY * m))); rdApply();     /* wheel: zoom around the pointer */
+  var n = pi.getBoundingClientRect(); pv.scrollLeft += (n.left + fx * n.width) - e.clientX; pv.scrollTop += (n.top + fy * n.height) - e.clientY;
+}, { passive: false });
+$("rdFit").onclick = function(){ if(curH && curH.view) rdView("page"); };
+$("rdFoc").onclick = function(){ if(curH && curH.view) rdView("card"); };
+$("rdBf").onclick = function(){ var l = curH && curH.loc; if(l && l.i > 0){ curH.view = l.l[l.i - 1]; rdPaint(true); } };
+$("rdAf").onclick = function(){ var l = curH && curH.loc; if(l && l.i < l.l.length - 1){ curH.view = l.l[l.i + 1]; rdPaint(true); } };
 $("rdMp").onclick = function(){ var n = rdMatches().length; curH.ci = (curH.ci - 1 + n) % n; rdSide(); };
 $("rdMx").onclick = function(){ var n = rdMatches().length; curH.ci = (curH.ci + 1) % n; rdSide(); };
 $("rdMerge").onclick = function(){
-  var w = curH.f.st.words[curH.sel], ms = rdMatches(); if(!w || !ms.length) return;
-  Promise.all([loadImage(w.image), loadImage(ms[curH.ci].image)]).then(function(ims){
+  var w = curH.f.st.words[curH.sel], c = curH.view; if(!w || !c || !c.image) return;
+  Promise.all([loadImage(w.image), loadImage(c.image)]).then(function(ims){
     var a = ims[0], b = ims[1], gap = 24, bw = Math.max(4, Math.round(Math.max(a.naturalHeight, b.naturalHeight) * 0.03));
     var H = Math.max(a.naturalHeight, b.naturalHeight + 2 * bw), cv = document.createElement("canvas");
     cv.width = a.naturalWidth + gap + b.naturalWidth + 2 * bw; cv.height = H;
@@ -2489,7 +2549,7 @@ $("rdMerge").onclick = function(){
     x.fillStyle = "#fff"; x.fillRect(bx + bw, H - b.naturalHeight - bw, b.naturalWidth, b.naturalHeight);
     x.drawImage(b, bx + bw, H - b.naturalHeight - bw);                         /* the editor image on the right, green border */
     curH.edits[w.id] = cv.toDataURL("image/png");
-    lput("e:" + curH.id, curH.edits).then(function(){ rdDraw(); rdSide(); toast("Merged in this HTML only. The editor is unchanged."); });
+    lput("e:" + curH.id, curH.edits).then(function(){ var v = curH.view; rdDraw(); rdSide(); curH.view = v; rdPaint(false); toast("Merged in this HTML only. The editor is unchanged."); });
   }, function(){ toast("Could not read the images."); });
 };
 $("rdRestore").onclick = function(){
