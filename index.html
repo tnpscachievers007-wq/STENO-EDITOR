@@ -108,8 +108,9 @@
   #pe .bar .btn{min-height:44px;}
   #peTitle{flex:1;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:80px;}
   #peGo{width:64px;min-height:36px;}
-  #peArea{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden;background:var(--stage);padding:6px;}
-  #peHold{position:relative;touch-action:none;line-height:0;}
+  #peArea{flex:1;min-height:0;display:flex;overflow:auto;background:var(--stage);padding:6px;}
+  #peHold{position:relative;touch-action:none;line-height:0;margin:auto;flex:0 0 auto;cursor:crosshair;}
+  #peHold.hand{cursor:grab;}
   #peImg{display:block;user-select:none;-webkit-user-drag:none;background:#fff;}
   #peSel{position:absolute;border:2px solid #4af;background:rgba(70,170,255,.15);box-shadow:0 0 0 9999px rgba(0,0,0,.55);pointer-events:none;display:none;}
   #peInfo{padding:4px 10px;font-size:12px;text-align:center;color:var(--text-soft);background:var(--surface);}
@@ -253,13 +254,16 @@
       <button class="btn secondary small" id="peAdd" title="Add page images or a PDF">＋ Add</button>
     </div>
     <div id="peArea"><div id="peHold"><img id="peImg" alt=""><div id="peSel"></div></div></div>
-    <div id="peInfo">Drag on the page to choose the part to keep, then tap Crop.</div>
+    <div id="peInfo">Drag on the page to crop it (it crops when you let go). Mouse wheel = zoom.</div>
     <div class="bar">
       <button class="btn secondary" id="pePrev">◀ Prev</button>
       <button class="btn secondary" id="peNext">Next ▶</button>
-      <button class="btn secondary" id="peAuto" title="Select everything except the white margins">✨ Auto-trim</button>
-      <button class="btn secondary" id="peReset">Reset</button>
-      <button class="btn" id="peCrop">✂ Crop</button>
+      <button class="btn secondary" id="peUndo" title="Undo the last crop, delete or move">↶ Undo</button>
+      <button class="btn secondary" id="peAuto" title="Crop away the white margins">✨ Auto-trim</button>
+      <button class="btn secondary" id="peZm" title="Zoom out">−</button>
+      <button class="btn secondary" id="peZp" title="Zoom in">+</button>
+      <button class="btn secondary" id="peZf" title="Show the whole page">Fit</button>
+      <button class="btn secondary" id="peHand" title="Drag to move the page when zoomed (or drag with the right mouse button)">✋ Pan</button>
       <button class="btn secondary" id="peEarly" title="Move this page earlier">⇤</button>
       <button class="btn secondary" id="peLate" title="Move this page later">⇥</button>
       <button class="btn secondary" id="peDel">🗑 Delete</button>
@@ -2132,36 +2136,46 @@ function stepPage(d){
 }
 $("pgPrev").addEventListener("click", function(){ stepPage(-1); });
 $("pgNext").addEventListener("click", function(){ stepPage(1); });
-var pe = $("pe"), peImg = $("peImg"), peSel = $("peSel"), peHold = $("peHold"), peArea = $("peArea"), peId = null, cr = null, crDrag = null, peN = 0, peT = 0;
+var pe = $("pe"), peImg = $("peImg"), peSel = $("peSel"), peHold = $("peHold"), peArea = $("peArea"), peId = null, cr = null, crDrag = null, peN = 0, peT = 0, peZ = 1, peBase = 1, peUn = [], peHandOn = false, panD = null;
 function peIdx(){ var l = realSrcs(), i = 0; l.forEach(function(x, k){ if(x.id === peId) i = k; }); return i; }
-function peFit(){
+function peApplySize(){
   if(!peImg.naturalWidth) return;
-  var k = Math.min((peArea.clientWidth - 12) / peImg.naturalWidth, (peArea.clientHeight - 12) / peImg.naturalHeight);
-  peImg.style.width = Math.round(peImg.naturalWidth * k) + "px"; peImg.style.height = Math.round(peImg.naturalHeight * k) + "px"; peSelShow();
+  peBase = Math.min((peArea.clientWidth - 12) / peImg.naturalWidth, (peArea.clientHeight - 12) / peImg.naturalHeight);
+  var k = peBase * peZ; peImg.style.width = Math.round(peImg.naturalWidth * k) + "px"; peImg.style.height = Math.round(peImg.naturalHeight * k) + "px"; peSelShow();
+}
+function peZoom(f, cx, cy){                       /* zoom around a point (screen coords); default = middle of the view */
+  var r = peArea.getBoundingClientRect(); if(cx == null){ cx = r.left + r.width / 2; cy = r.top + r.height / 2; }
+  var ir = peImg.getBoundingClientRect(), fx = (cx - ir.left) / ir.width, fy = (cy - ir.top) / ir.height;
+  peZ = Math.max(1, Math.min(12, peZ * f)); peApplySize();
+  var n = peImg.getBoundingClientRect();
+  peArea.scrollLeft += (n.left + fx * n.width) - cx; peArea.scrollTop += (n.top + fy * n.height) - cy;
 }
 function peSelShow(){
-  if(!cr){ peSel.style.display = "none"; $("peInfo").textContent = "Drag on the page to choose the part to keep, then tap Crop."; return; }
+  if(!cr){ peSel.style.display = "none"; return; }
   var k = peImg.clientWidth / peImg.naturalWidth;
   peSel.style.display = "block"; peSel.style.left = cr[0] * k + "px"; peSel.style.top = cr[1] * k + "px";
   peSel.style.width = (cr[2] - cr[0]) * k + "px"; peSel.style.height = (cr[3] - cr[1]) * k + "px";
-  $("peInfo").textContent = "Keep " + Math.round(cr[2] - cr[0]) + " × " + Math.round(cr[3] - cr[1]) + " px. Tap Crop to apply.";
 }
-function peShow(){
+function peShow(keepZoom){
   var l = realSrcs(); if(!l.length){ pe.classList.remove("on"); return; }
   if(!srcById(peId) || srcById(peId).placeholder) peId = l[0].id;
-  var i = peIdx(), sr = srcById(peId); cr = null; peN = l.length;
+  var i = peIdx(), sr = srcById(peId); cr = null; peN = l.length; if(!keepZoom) peZ = 1;
   $("peTitle").textContent = "Page " + (i + 1) + " / " + l.length + " · " + sr.name; $("peGo").value = i + 1; $("peGo").max = l.length;
-  $("pePrev").disabled = $("peNext").disabled = l.length < 2; $("peEarly").disabled = i === 0; $("peLate").disabled = i === l.length - 1;
-  peImg.onload = peFit; peImg.src = sr.url; if(peImg.complete) peFit(); peSelShow();
+  $("pePrev").disabled = $("peNext").disabled = l.length < 2; $("peEarly").disabled = i === 0; $("peLate").disabled = i === l.length - 1; $("peUndo").disabled = !peUn.length;
+  peImg.onload = peApplySize; peImg.src = sr.url; if(peImg.complete) peApplySize(); peSelShow();
+  if(!keepZoom){ peArea.scrollLeft = 0; peArea.scrollTop = 0; }
 }
 function peStep(d){ var l = realSrcs(); if(l.length < 2) return; peId = l[(peIdx() + d + l.length) % l.length].id; peShow(); }
-function peOpen(){ peId = state.srcId; pe.classList.add("on"); peShow(); clearInterval(peT); peT = setInterval(function(){ if(pe.classList.contains("on") && realSrcs().length !== peN){ var n = realSrcs().length > peN; peShow(); if(n) peId = realSrcs()[realSrcs().length - 1].id, peShow(); } }, 800); }
+function peOpen(){ peId = state.srcId; peUn = []; pe.classList.add("on"); peShow(); clearInterval(peT); peT = setInterval(function(){ if(pe.classList.contains("on") && realSrcs().length !== peN){ var n = realSrcs().length > peN; if(n) peId = realSrcs()[realSrcs().length - 1].id; peShow(); } }, 800); }
 function peClose(){ clearInterval(peT); pe.classList.remove("on"); if(srcById(peId) && !srcById(peId).placeholder) showSource(peId, function(){ applyZoom(fitZoom()); stage.scrollTo(padX, padY); }); }
+function pePush(msg, fn){ peUn.push(fn); if(peUn.length > 30) peUn.shift(); toast(msg + " (↶ Undo to go back)"); $("peUndo").disabled = false; }
+function peUndo(){ var f = peUn.pop(); if(!f){ toast("Nothing to undo."); return; } f(); save(); renderList(); refreshSrcSel(); peShow(); }
 function peMove(d){
   var i = state.sources.indexOf(srcById(peId)), j = i + d;
   while(j >= 0 && j < state.sources.length && state.sources[j].placeholder) j += d;
   if(j < 0 || j >= state.sources.length) return;
-  var t = state.sources[i]; state.sources[i] = state.sources[j]; state.sources[j] = t; refreshSrcSel(); save(); peShow();
+  var t = state.sources[i]; state.sources[i] = state.sources[j]; state.sources[j] = t; refreshSrcSel(); save();
+  var id = peId; pePush("Page moved.", function(){ var a = state.sources.indexOf(srcById(id)), b = a - d; var x = state.sources[a]; state.sources[a] = state.sources[b]; state.sources[b] = x; peId = id; }); peShow();
 }
 function peDelete(){
   var l = realSrcs(); if(l.length < 2){ toast("Keep at least one page."); return; }
@@ -2171,41 +2185,52 @@ function peDelete(){
   var saved = state.cards.filter(function(c){ return c.src === id; }).map(function(c){ return [c, c.rect]; });
   var rest = l.filter(function(x){ return x.id !== id; }), fb = rest[0].id, nextId = rest[Math.min(pos, rest.length - 1)].id;
   state.sources.splice(idx, 1); saved.forEach(function(p){ p[0].src = fb; p[0].rect = null; });
-  if(state.srcId === fb || state.srcId === id) state.srcId = fb;
-  refreshSrcSel(); save(); renderList(); peId = nextId; peShow();
-  toast("Page deleted.", function(){
-    state.sources.splice(idx, 0, sr); saved.forEach(function(p){ p[0].src = id; p[0].rect = p[1]; });
-    refreshSrcSel(); save(); renderList(); peId = id; peShow();
-  });
+  if(state.srcId === id) state.srcId = fb;
+  refreshSrcSel(); save(); renderList(); peId = nextId;
+  pePush("Page deleted.", function(){ state.sources.splice(idx, 0, sr); saved.forEach(function(p){ p[0].src = id; p[0].rect = p[1]; }); peId = id; }); peShow();
 }
 function pePt(e){
   var r = peImg.getBoundingClientRect(), k = peImg.naturalWidth / r.width;
   return [Math.max(0, Math.min(peImg.naturalWidth, (e.clientX - r.left) * k)), Math.max(0, Math.min(peImg.naturalHeight, (e.clientY - r.top) * k))];
 }
-peHold.addEventListener("pointerdown", function(e){ e.preventDefault(); peHold.setPointerCapture(e.pointerId); crDrag = pePt(e); cr = null; peSelShow(); });
+function peCropTo(x0, y0, x1, y1){               /* keep only this part of the page */
+  var sr = srcById(peId); x0 = Math.round(x0); y0 = Math.round(y0); var w = Math.round(x1 - x0), h = Math.round(y1 - y0);
+  if(w < 20 || h < 20) return;
+  var c = document.createElement("canvas"); c.width = w; c.height = h; c.getContext("2d").drawImage(peImg, x0, y0, w, h, 0, 0, w, h);
+  var old = { url: sr.url, rects: state.cards.filter(function(k){ return k.src === sr.id; }).map(function(k){ return [k, k.rect]; }) };
+  sr.url = /^data:image\/jpeg/.test(old.url) ? c.toDataURL("image/jpeg", 0.92) : c.toDataURL("image/png");
+  old.rects.forEach(function(p){ var r = p[1]; p[0].rect = (r && r[0] >= x0 && r[1] >= y0 && r[2] <= x0 + w && r[3] <= y0 + h) ? [r[0] - x0, r[1] - y0, r[2] - x0, r[3] - y0] : null; });
+  var id = sr.id; save(); renderList();
+  pePush("Page cropped.", function(){ sr.url = old.url; old.rects.forEach(function(p){ p[0].rect = p[1]; }); peId = id; });
+  peShow();
+}
+peHold.addEventListener("contextmenu", function(e){ e.preventDefault(); });
+peHold.addEventListener("pointerdown", function(e){
+  e.preventDefault(); peHold.setPointerCapture(e.pointerId);
+  if(peHandOn || e.button === 2 || e.button === 1){ panD = [e.clientX, e.clientY, peArea.scrollLeft, peArea.scrollTop]; return; }
+  crDrag = pePt(e); cr = null; peSelShow();
+});
 peHold.addEventListener("pointermove", function(e){
+  if(panD){ peArea.scrollLeft = panD[2] - (e.clientX - panD[0]); peArea.scrollTop = panD[3] - (e.clientY - panD[1]); return; }
   if(!crDrag) return; var p = pePt(e);
   cr = [Math.min(crDrag[0], p[0]), Math.min(crDrag[1], p[1]), Math.max(crDrag[0], p[0]), Math.max(crDrag[1], p[1])]; peSelShow();
 });
-["pointerup", "pointercancel"].forEach(function(ev){ peHold.addEventListener(ev, function(){ crDrag = null; if(cr && (cr[2] - cr[0] < 20 || cr[3] - cr[1] < 20)){ cr = null; peSelShow(); } }); });
-$("peReset").onclick = function(){ cr = null; peSelShow(); };
+peHold.addEventListener("pointerup", function(){
+  panD = null; if(!crDrag) return; crDrag = null; var r = cr; cr = null; peSelShow();
+  if(r && r[2] - r[0] >= 20 && r[3] - r[1] >= 20) peCropTo(r[0], r[1], r[2], r[3]);       /* crops as soon as you let go */
+});
+peHold.addEventListener("pointercancel", function(){ panD = null; crDrag = null; cr = null; peSelShow(); });
+peArea.addEventListener("wheel", function(e){ e.preventDefault(); peZoom(Math.pow(1.0015, -e.deltaY * (e.deltaMode === 1 ? 33 : 1)), e.clientX, e.clientY); }, { passive: false });
+$("peZp").onclick = function(){ peZoom(1.3); }; $("peZm").onclick = function(){ peZoom(1 / 1.3); }; $("peZf").onclick = function(){ peZ = 1; peApplySize(); peArea.scrollLeft = 0; peArea.scrollTop = 0; };
+$("peHand").onclick = function(){ peHandOn = !peHandOn; this.classList.toggle("on", peHandOn); peHold.classList.toggle("hand", peHandOn); };
+$("peUndo").onclick = peUndo;
 $("peAuto").onclick = function(){
   var c = document.createElement("canvas"), W = c.width = peImg.naturalWidth, H = c.height = peImg.naturalHeight, x = c.getContext("2d");
   x.drawImage(peImg, 0, 0); var d = x.getImageData(0, 0, W, H).data, x0 = W, y0 = H, x1 = 0, y1 = 0, row, col, i;
   for(row = 0; row < H; row++) for(col = 0; col < W; col++){ i = (row * W + col) * 4;
     if(d[i + 3] > 20 && (d[i] < 235 || d[i + 1] < 235 || d[i + 2] < 235)){ if(col < x0) x0 = col; if(col > x1) x1 = col; if(row < y0) y0 = row; if(row > y1) y1 = row; } }
   if(x1 <= x0 || y1 <= y0){ toast("Nothing to trim."); return; }
-  var m = 12; cr = [Math.max(0, x0 - m), Math.max(0, y0 - m), Math.min(W, x1 + m), Math.min(H, y1 + m)]; peSelShow();
-};
-$("peCrop").onclick = function(){
-  if(!cr){ toast("Drag on the page to choose the part to keep (or tap Auto-trim)."); return; }
-  var sr = srcById(peId), x0 = Math.round(cr[0]), y0 = Math.round(cr[1]), w = Math.round(cr[2] - cr[0]), h = Math.round(cr[3] - cr[1]);
-  var c = document.createElement("canvas"); c.width = w; c.height = h; c.getContext("2d").drawImage(peImg, x0, y0, w, h, 0, 0, w, h);
-  var old = { url: sr.url, rects: state.cards.filter(function(k){ return k.src === sr.id; }).map(function(k){ return [k, k.rect]; }) };
-  sr.url = /^data:image\/jpeg/.test(old.url) ? c.toDataURL("image/jpeg", 0.92) : c.toDataURL("image/png");
-  old.rects.forEach(function(p){ var r = p[1]; p[0].rect = (r && r[0] >= x0 && r[1] >= y0 && r[2] <= x0 + w && r[3] <= y0 + h) ? [r[0] - x0, r[1] - y0, r[2] - x0, r[3] - y0] : null; });
-  save(); renderList(); peShow();
-  toast("Page cropped.", function(){ sr.url = old.url; old.rects.forEach(function(p){ p[0].rect = p[1]; }); save(); renderList(); peId = sr.id; peShow(); });
+  var m = 12; peCropTo(Math.max(0, x0 - m), Math.max(0, y0 - m), Math.min(W, x1 + m), Math.min(H, y1 + m));
 };
 $("pgMgr").addEventListener("click", peOpen);
 $("peDone").onclick = peClose;
@@ -2216,10 +2241,10 @@ $("peLate").onclick = function(){ peMove(1); };
 $("peDel").onclick = peDelete;
 $("peAdd").onclick = function(){ $("srcFile").click(); };
 $("peGo").addEventListener("change", function(){ var l = realSrcs(), v = Math.max(1, Math.min(l.length, parseInt(this.value, 10) || 1)); peId = l[v - 1].id; peShow(); });
-window.addEventListener("resize", function(){ if(pe.classList.contains("on")) peFit(); });
+window.addEventListener("resize", function(){ if(pe.classList.contains("on")) peApplySize(); });
 document.addEventListener("keydown", function(e){
   if(!pe.classList.contains("on") || e.target.tagName === "INPUT") return;
-  if(e.key === "ArrowLeft") peStep(-1); else if(e.key === "ArrowRight") peStep(1); else if(e.key === "Escape") peClose();
+  if(e.key === "ArrowLeft") peStep(-1); else if(e.key === "ArrowRight") peStep(1); else if(e.key === "Escape") peClose(); else if((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z"){ e.preventDefault(); peUndo(); }
 });
 
 if(APP){
