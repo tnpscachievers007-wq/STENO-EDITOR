@@ -282,7 +282,7 @@
     <div id="libList"></div>
   </div>
   <div id="rd" class="ovl">
-    <div class="tp"><button class="btn small" id="rdBack">◀ Back</button><b id="rdTitle"></b><span class="vstatus" id="rdInfo"></span><button class="btn secondary small" id="rdExport" title="Download this HTML with your merged images">⬇ Export HTML</button></div>
+    <div class="tp"><button class="btn small" id="rdBack">◀ Back</button><b id="rdTitle"></b><span class="vstatus" id="rdInfo"></span><button class="btn small" id="rdAll" title="Merge EVERY word that is also in the editor, using its first matching card. Only this HTML file changes.">⧉ Merge all</button><button class="btn secondary small" id="rdExport" title="Download this HTML with your merged images">⬇ Export HTML</button></div>
     <div class="bd"><div id="rdText"></div>
       <div id="rdSide">
         <div><div class="lbl">Image in the HTML <span id="rdTag"></span></div><div class="ib" id="rdHi">Tap a word on the left.</div></div>
@@ -291,7 +291,7 @@
             <button class="btn secondary small" id="rdMp" title="Another card with the same text">‹</button><span id="rdMn"></span><button class="btn secondary small" id="rdMx" title="Another card with the same text">›</button>
             <button class="btn secondary small" id="rdFit" title="Show the whole page">Page</button><button class="btn secondary small" id="rdFoc" title="Zoom to the card">Card</button></div>
           <div id="rdPv"><div id="rdPw"><img id="rdPi" alt=""><div id="rdHl"></div></div><div id="rdPmsg"></div></div>
-          <div class="vstatus">Mouse wheel = zoom · Ctrl + wheel = scroll up / down</div></div>
+          <div class="vstatus">Mouse wheel = zoom · Ctrl + wheel = scroll · drag = move · ← → = next / previous matching word</div></div>
         <div class="ac"><button class="btn" id="rdMerge" title="Join the HTML image (left) and the editor card you are looking at (right, green border). Only this HTML file changes.">⧉ Merge</button><button class="btn secondary" id="rdRestore">↺ Restore original image</button></div>
       </div>
     </div>
@@ -337,7 +337,7 @@
         <button type="button" class="mbb" id="mbPg0" title="Previous page">⏮ Page</button>
         <button type="button" class="mbb" id="mbPg1" title="Next page">Page ⏭</button>
         <button type="button" class="mbb" id="mbWords" title="Add words: paste a list, one per line">＋ Words</button>
-        <button type="button" class="mbb" id="mbCopy" title="Copy this card's image">⧉ Copy</button>
+        <button type="button" class="mbb" id="mbCopy" title="Copy the whole page image">⧉ Copy</button>
         <button type="button" class="mbb" id="mbPrev" title="Previous card">◀</button>
         <button type="button" class="mbb" id="mbNext" title="Next card">▶</button>
         <button type="button" class="mbb" id="mbLine" title="Next line: photo left edge on the X line, bottom of the last box on the Y line (set in the settings)">⇤↓</button>
@@ -2436,7 +2436,7 @@ function libDelete(it){
 $("mbPg0").addEventListener("click", function(){ stepPage(-1); });
 $("mbPg1").addEventListener("click", function(){ stepPage(1); });
 $("mbWords").addEventListener("click", function(){ $("wordsBtn").click(); });
-$("mbCopy").addEventListener("click", function(){ var c = curCard(); copyImage(c && c.image, "Card " + (c ? idxOf(c.id) + 1 : "") + " image copied."); });
+$("mbCopy").addEventListener("click", function(){ var sr = srcById(state.srcId); copyImage(sr && !sr.placeholder && sr.url, "Whole page copied."); });
 $("libBtn").addEventListener("click", libOpen);
 $("libClose").addEventListener("click", function(){ libEl.classList.remove("on"); });
 $("libAdd").addEventListener("click", function(){ $("libFile").click(); });
@@ -2575,24 +2575,39 @@ $("rdAf").onclick = function(){ rdStep(1); };
 })();
 $("rdMp").onclick = function(){ var n = rdMatches().length; curH.ci = (curH.ci - 1 + n) % n; rdSide(); };
 $("rdMx").onclick = function(){ var n = rdMatches().length; curH.ci = (curH.ci + 1) % n; rdSide(); };
+function mergeCanvas(wUrl, wKey, cUrl, cKey){      /* HTML image on the left, editor image on the right (green edge), same height, no empty space */
+  return Promise.all([trimImg(wUrl, wKey).then(loadImage), trimImg(cUrl, cKey).then(loadImage)]).then(function(ims){
+    var a = ims[0], b = ims[1], T = Math.max(8, Math.min(a.naturalHeight, b.naturalHeight));                       /* the bigger one is resized down to the smaller one's height */
+    var aW = Math.max(1, Math.round(a.naturalWidth * T / a.naturalHeight)), bW = Math.max(1, Math.round(b.naturalWidth * T / b.naturalHeight));
+    var cv = document.createElement("canvas"); cv.width = aW + bW; cv.height = T;
+    var x = cv.getContext("2d"); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high";
+    x.fillStyle = "#fff"; x.fillRect(0, 0, cv.width, T);
+    x.drawImage(a, 0, 0, aW, T); x.drawImage(b, aW, 0, bW, T);
+    var bw = Math.max(2, Math.round(T * 0.05)); x.fillStyle = "#16a34a";                                            /* green edge drawn ON the editor image, so nothing is added */
+    x.fillRect(aW, 0, bW, bw); x.fillRect(aW, T - bw, bW, bw); x.fillRect(aW, 0, bw, T); x.fillRect(aW + bW - bw, 0, bw, T);
+    return cv.toDataURL("image/png");
+  });
+}
 $("rdMerge").onclick = function(){
   var w = curH.f.st.words[curH.sel], c = curH.view; if(!w || !c || !c.image) return;
-  Promise.all([trimImg(w.image, "w" + w.id).then(loadImage), trimImg(c.image, "c" + c.id).then(loadImage)]).then(function(ims){
-    var a = ims[0], b = ims[1];
-    var T = Math.max(a.naturalHeight, Math.min(b.naturalHeight, 120));                                            /* both images get exactly this height */
-    var aW = Math.round(a.naturalWidth * T / a.naturalHeight), bw = Math.max(3, Math.round(T * 0.05)), pad = Math.max(4, Math.round(T * 0.05));
-    var bH = Math.max(8, T - 2 * bw), bW = Math.max(8, Math.round(b.naturalWidth * bH / b.naturalHeight));
-    var half = Math.max(aW, bW + 2 * bw) + 2 * pad, cv = document.createElement("canvas");
-    cv.width = half * 2; cv.height = T + 2 * pad;
-    var x = cv.getContext("2d"); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high"; x.fillStyle = "#fff"; x.fillRect(0, 0, cv.width, cv.height);
-    x.drawImage(a, Math.round((half - aW) / 2), pad, aW, T);                                                       /* left half: the HTML image */
-    var gx = half + Math.round((half - (bW + 2 * bw)) / 2);
-    x.fillStyle = "#16a34a"; x.fillRect(gx, pad, bW + 2 * bw, T);                                                  /* right half: the editor image, green border */
-    x.fillStyle = "#fff"; x.fillRect(gx + bw, pad + bw, bW, bH); x.drawImage(b, gx + bw, pad + bw, bW, bH);
-    x.fillStyle = "#cfd4dc"; x.fillRect(half - 1, 0, 2, cv.height);
-    curH.edits[w.id] = cv.toDataURL("image/png");
+  mergeCanvas(w.image, "w" + w.id, c.image, "c" + c.id).then(function(u){
+    curH.edits[w.id] = u;
     lput("e:" + curH.id, curH.edits).then(function(){ var v = curH.view; rdDraw(); rdSide(); curH.view = v; rdPaint(false); toast("Merged in this HTML only. The editor is unchanged."); });
   }, function(){ toast("Could not read the images."); });
+};
+$("rdAll").onclick = function(){
+  var ws = curH.f.st.words, map = edMap(), todo = ws.filter(function(w){ var m = map[normT(w.text)]; return m && m.length; });
+  if(!todo.length){ toast("No word of this HTML is in the editor."); return; }
+  if(!confirm("Merge " + todo.length + " word" + (todo.length > 1 ? "s" : "") + " with their editor images?\nOnly this HTML file changes. You can restore any word afterwards.")) return;
+  var n = 0, id = curH.id;
+  todo.reduce(function(ch, w){
+    return ch.then(function(){
+      var card = map[normT(w.text)][0]; toast("Merging " + (n + 1) + " of " + todo.length + "…");
+      return mergeCanvas(w.image, "w" + w.id, card.image, "c" + card.id).then(function(u){ curH.edits[w.id] = u; n++; }, function(){});
+    });
+  }, Promise.resolve()).then(function(){
+    return lput("e:" + id, curH.edits);
+  }).then(function(){ rdDraw(); rdSide(); toast("Merged " + n + " word" + (n > 1 ? "s" : "") + " in this HTML. The editor is unchanged."); });
 };
 $("rdRestore").onclick = function(){
   var w = curH.f.st.words[curH.sel]; if(!w || !curH.edits[w.id]) return;
@@ -2612,7 +2627,16 @@ function rdExportId(id){
   toast("Preparing…");
   Promise.all([lget("f:" + id), lget("e:" + id)]).then(function(r){ var f = r[0] && findState(r[0].html); if(!f){ toast("Could not read that HTML."); return; } exportHtml(r[0], f, r[1] || {}); });
 }
-document.addEventListener("keydown", function(e){ if(e.key === "Escape"){ if(rdEl.classList.contains("on")) $("rdBack").click(); else if(libEl.classList.contains("on")) libEl.classList.remove("on"); } });
+function rdNextMatch(d){
+  if(!curH) return; var els = $("rdText").querySelectorAll(".w"), i = curH.sel, n = els.length;
+  for(var k = 1; k <= n; k++){ var j = ((i < 0 ? (d > 0 ? -1 : 0) : i) + d * k + n * 2) % n; if(els[j].classList.contains("m")){ els[j].click(); els[j].scrollIntoView({ block: "center", behavior: "smooth" }); return; } }
+}
+document.addEventListener("keydown", function(e){
+  if(rdEl.classList.contains("on") && !/INPUT|TEXTAREA|SELECT/.test((e.target && e.target.tagName) || "")){
+    if(e.key === "ArrowRight" || e.key === "ArrowDown"){ e.preventDefault(); rdNextMatch(1); return; }
+    if(e.key === "ArrowLeft" || e.key === "ArrowUp"){ e.preventDefault(); rdNextMatch(-1); return; }
+  }
+  if(e.key === "Escape"){ if(rdEl.classList.contains("on")) $("rdBack").click(); else if(libEl.classList.contains("on")) libEl.classList.remove("on"); } });
 
 if(APP){
   try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(e){}
