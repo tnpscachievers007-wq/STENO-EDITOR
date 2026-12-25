@@ -1544,6 +1544,29 @@ function parseImportedHtml(h){
   for(var i = 0; i < n; i++) cards.push({ text: lines[i] || "", image: imgs[i] || null, rect: null, srcKey: null });
   return { sources: [], cards: cards };
 }
+/* an editor file made by this tool: add each of its pages at the END, with that page's own cards */
+function importEditorPages(h, fname){
+  var du = jsonString(h, "var DEFAULT_SRC = "), pn = jsonString(h, "var PAGE_NAME = ") || "Page 1";
+  var more = jsonAfter(h, "var DEFAULT_MORE = ", "[") || [], dc = jsonAfter(h, "var DEFAULT_CARDS = ", "[") || [];
+  var base = (fname || "file").replace(/\.[^.]+$/, "").replace(/[ _-]*strokes[ _-]*editor/i, "").slice(0, 16) || "import";
+  var pages = []; if(du) pages.push({ id: "s0", name: pn, url: du });
+  more.forEach(function(m){ if(m && m.url) pages.push({ id: m.id, name: m.name || "page", url: m.url }); });
+  if(!pages.length) return { pages: 0, cards: 0 };
+  var wasPh = !!(srcById(state.srcId) && srcById(state.srcId).placeholder), byOld = {}, nCards = 0, firstNew = null;
+  pages.forEach(function(pg){
+    var nid = "s" + uid(); byOld[pg.id] = nid; if(!firstNew) firstNew = nid;
+    state.sources.push({ id: nid, name: (base + " " + pg.name).slice(0, 28), url: pg.url, zoom: 1 });
+  });
+  var lists = {}; pages.forEach(function(pg){ lists[byOld[pg.id]] = []; });
+  dc.forEach(function(w){
+    w = w || {}; var nid = byOld[w.src] || firstNew, img = w.image || null;
+    lists[nid].push({ id: uid(), text: String(w.text || ""), image: img, rect: img && byOld[w.src] ? okRect(w.rect) : null, src: nid }); nCards++;
+  });
+  Object.keys(lists).forEach(function(k){ if(lists[k].length) state.lists[k] = lists[k]; });
+  dropPlaceholder();
+  if(wasPh){ var l0 = state.lists[state.srcId]; if(l0){ state.cards = l0; delete state.lists[state.srcId]; state.sel = state.cards[0].id; history = []; } }
+  return { pages: pages.length, cards: nCards };
+}
 function readFileText(f){ return new Promise(function(res, rej){ var r = new FileReader(); r.onload = function(){ res(r.result); }; r.onerror = rej; r.readAsText(f); }); }
 
 $("importBtn").addEventListener("click", function(){ $("importFile").click(); });
@@ -1551,14 +1574,23 @@ $("importFile").addEventListener("change", function(){
   var files = Array.prototype.slice.call(this.files || []); this.value = "";
   if(!files.length) return;
   toast("Reading\u2026");
-  var all = [], names = [], srcs = [];
+  var all = [], names = [], srcs = [], addedPages = 0, addedCards = 0;
   files.reduce(function(chain, f, fi){
     return chain.then(function(){ return readFileText(f).then(function(tx){
+      if(/var DEFAULT_CARDS = \[/.test(tx) && /var DEFAULT_SRC = "/.test(tx) && !/var EMBEDDED_STATE = /.test(tx)){      /* an editor file: every page goes in at the end, each with its own list */
+        var n = importEditorPages(tx, f.name); if(n.pages){ addedPages += n.pages; addedCards += n.cards; names.push(f.name); return; }
+      }
       var r = parseImportedHtml(tx); names.push(f.name);
       r.sources.forEach(function(s){ srcs.push({ key: fi + ":" + s.id, name: s.name, url: s.url }); });
       r.cards.forEach(function(c){ c.srcKey = c.srcKey ? fi + ":" + c.srcKey : null; all.push(c); });
     }, function(){ names.push(f.name + " (could not be read)"); }); });
   }, Promise.resolve()).then(function(){
+    if(addedPages){
+      refreshSrcSel(); save(); renderList(); drawBoxes(); updateStatus();
+      if(srcById(state.srcId) && !srcById(state.srcId).placeholder) showSource(state.srcId, function(){ applyZoom(fitZoom()); stage.scrollTo(padX, padY); });
+      toast("Added " + addedPages + " page" + (addedPages > 1 ? "s" : "") + " at the end (" + addedCards + " cards, each page with its own list). Open them with ◀ ▶ or the page list.");
+      if(!all.length) return;
+    }
     var imgs = all.filter(function(c){ return c.image; });
     var txts = all.filter(function(c){ return (c.text || "").trim(); }).map(function(c){ return c.text.trim(); });
     if(!imgs.length && !txts.length){ toast("No pictures or words found in that file."); return; }
