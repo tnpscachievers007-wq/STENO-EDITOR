@@ -57,7 +57,7 @@
   #right{flex:1 1 50%;}
 
   /* ---------- left: source viewer ---------- */
-  .vbar{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;align-items:center;gap:5px;padding:5px 8px;border-bottom:1px solid var(--border);flex:0 0 auto;}
+  .vbar{display:flex;flex-wrap:wrap;overflow:visible;align-items:center;gap:5px;padding:5px 8px;border-bottom:1px solid var(--border);flex:0 0 auto;}
   .vbar::-webkit-scrollbar{display:none;}
   .vbar>*{flex:none;}
   .vset{display:none;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 10px;border-bottom:1px solid var(--border);flex:0 0 auto;background:var(--surface-alt);}
@@ -214,9 +214,10 @@
     #left{flex:0 0 44%;}
     #right{flex:1 1 auto;}
     /* phones: toolbars become one scrollable row so the page area keeps its space */
-    .topbar,.vbar{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;}
-    .topbar::-webkit-scrollbar,.vbar::-webkit-scrollbar{display:none;}
-    .topbar>*,.vbar>*{flex:none;}
+    .topbar{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;}
+    .topbar::-webkit-scrollbar{display:none;}
+    .topbar>*{flex:none;}
+    .vbar{flex-wrap:wrap;overflow:visible;}
     .ttl{display:none;}
     .vstatus{max-height:3.2em;overflow:auto;}
     #left{flex:0 0 46%;min-height:0;}
@@ -258,6 +259,7 @@
     <div class="bar">
       <button class="btn secondary" id="pePrev">◀ Prev</button>
       <button class="btn secondary" id="peNext">Next ▶</button>
+      <button class="btn secondary" id="peCopy" title="Copy this whole page image to the clipboard">⧉ Copy page</button>
       <button class="btn secondary" id="peUndo" title="Undo the last crop, delete or move">↶ Undo</button>
       <button class="btn secondary" id="peAuto" title="Crop away the white margins">✨ Auto-trim</button>
       <button class="btn secondary" id="peZm" title="Zoom out">−</button>
@@ -317,7 +319,9 @@
         <button class="btn secondary small" id="zFit" title="Show the whole page">Fit</button>
         <button class="btn secondary small" id="zFocus" title="Jump back to this card's box">⌖ Card</button>
         <button class="btn secondary small on" id="bringBtn" title="ON: click inside a box on the page and that box's image goes to the row BELOW the selected row (the images in between shift, text never moves) and that row becomes selected, so the next click fills the row after it. When several boxes overlap, the box whose centre is nearest to your click is used. OFF: a click just selects that card.">⤴ Bring card here</button>
+        <button class="btn secondary small" id="wheelBtn" title="ON: the mouse wheel scrolls the page up and down (Ctrl + wheel still zooms). OFF: the wheel zooms.">↕ Wheel scroll</button>
         <button class="btn secondary small" id="panBtn" title="Drag to move the page instead of selecting (touch screens)">✋ Pan</button>
+        <button class="btn secondary small" id="copyBtn" title="Copy the selected card's image to the clipboard (so you can paste it anywhere)">⧉ Copy image</button>
         <button class="btn secondary small" id="pasteBtn" title="Paste a copied picture as a new page (or press Ctrl+V anywhere)">📋 Paste</button>
         <button class="btn secondary small" id="setBtn" title="More settings: card zoom, where boxes are placed, N key step, upscale, display options">⚙</button>
         <input type="file" id="srcFile" accept="image/*,application/pdf,.pdf" multiple style="display:none">
@@ -903,9 +907,18 @@ function assignCrop(x0, y0, x1, y1, ctrl){
   }
 }
 
-/* wheel over the page = zoom in / out around the pointer; Shift+wheel scrolls sideways */
+/* wheel over the page = zoom in / out around the pointer (or scroll up/down when ↕ Wheel scroll is ON); Shift+wheel scrolls sideways */
+var wheelScroll = false;
+try{ wheelScroll = localStorage.getItem("strokes_wheel") === "1"; }catch(e){}
+$("wheelBtn").classList.toggle("on", wheelScroll);
+$("wheelBtn").addEventListener("click", function(){
+  wheelScroll = !wheelScroll; this.classList.toggle("on", wheelScroll);
+  try{ localStorage.setItem("strokes_wheel", wheelScroll ? "1" : "0"); }catch(e){}
+  toast(wheelScroll ? "Wheel now scrolls the page up and down. Ctrl + wheel zooms." : "Wheel now zooms the page.");
+});
 stage.addEventListener("wheel", function(e){
   e.preventDefault();
+  if(wheelScroll && !e.ctrlKey){ var k = e.deltaMode === 1 ? 33 : 1; stage.scrollTop += e.deltaY * k; stage.scrollLeft += e.deltaX * k; return; }
   if(e.shiftKey){ stage.scrollLeft += (e.deltaY || e.deltaX); return; }
   var dy = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY;
   var r = stage.getBoundingClientRect();
@@ -2246,6 +2259,23 @@ document.addEventListener("keydown", function(e){
   if(!pe.classList.contains("on") || e.target.tagName === "INPUT") return;
   if(e.key === "ArrowLeft") peStep(-1); else if(e.key === "ArrowRight") peStep(1); else if(e.key === "Escape") peClose(); else if((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z"){ e.preventDefault(); peUndo(); }
 });
+
+/* copy an image to the clipboard (as PNG) */
+function copyImage(url, msg){
+  if(!url){ toast("There is no image to copy yet."); return; }
+  if(!navigator.clipboard || !window.ClipboardItem){ toast("This browser cannot copy images. Use Chrome, Edge or Safari on https."); return; }
+  loadImage(url).then(function(im){
+    var c = document.createElement("canvas"); c.width = im.naturalWidth; c.height = im.naturalHeight; c.getContext("2d").drawImage(im, 0, 0);
+    c.toBlob(function(b){
+      navigator.clipboard.write([new ClipboardItem({ "image/png": b })]).then(function(){ toast(msg); }, function(){ toast("Copy was blocked by the browser. Allow clipboard access and try again."); });
+    }, "image/png");
+  }, function(){ toast("Could not read the image."); });
+}
+$("copyBtn").addEventListener("click", function(){
+  var c = curCard(); if(!c){ toast("Select a card first."); return; }
+  copyImage(c.image, "Card " + (idxOf(c.id) + 1) + " image copied.");
+});
+$("peCopy").addEventListener("click", function(){ var sr = srcById(peId); copyImage(sr && sr.url, "Page image copied."); });
 
 if(APP){
   try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(e){}
