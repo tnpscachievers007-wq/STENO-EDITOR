@@ -306,10 +306,12 @@
           <div class="lbl"><button class="btn secondary small" id="rdBf" title="The image before this one">⏮ Before</button><button class="btn secondary small" id="rdAf" title="The image after this one">After ⏭</button>
             <button class="btn secondary small" id="rdMp" title="Another card with the same text">‹</button><span id="rdMn"></span><button class="btn secondary small" id="rdMx" title="Another card with the same text">›</button>
             <button class="btn secondary small" id="rdFit" title="Show the whole page">Page</button><button class="btn secondary small" id="rdFoc" title="Go to the card at your fixed zoom">Card</button>
-            Zoom <input type="number" id="rdZ" min="5" max="1000" step="5" title="Type a zoom % and press Enter: it becomes your FIXED zoom for every word you click">%<button class="btn secondary small" id="rdZfix" title="Make the zoom you see now the fixed zoom for every word you click">📌 Fix</button>
+            <select id="rdFm" title="How every image is fitted when you click a word"><option value="h">Fit ↔ horizontally</option><option value="v">Fit ↕ vertically</option></select>
+            <input type="number" id="rdZ" min="5" max="2000" step="5" title="Zoom % of that fit. Type a number and press Enter: it is used for EVERY image">%<button class="btn secondary small" id="rdZfix" title="Use the zoom you see now for every image">📌 Fix</button>
+            <button class="btn secondary small" id="rdWheel" title="ON: the wheel scrolls up / down and Ctrl + wheel zooms. OFF: the wheel zooms.">↕ Wheel scroll</button>
             <button class="btn secondary small" id="rdEd" title="Open this page in the main editor to cut / edit it (Esc comes back here)">✎ Edit page</button></div>
           <div id="rdPv"><div id="rdPw"><img id="rdPi" alt=""><div id="rdHl"></div></div><div id="rdPmsg"></div></div>
-          <div class="vstatus">Mouse wheel = zoom · Ctrl + wheel = scroll · drag = move · ← → = next / previous matching word</div></div>
+          <div class="vstatus">Wheel zooms or scrolls (↕ button) · Ctrl + wheel does the other · drag = move · ← → = next word · Ctrl + ← → = next image of this word</div></div>
         <div class="ac"><button class="btn" id="rdMerge" title="Join the HTML image (left) and the editor card you are looking at (right, green border). Only this HTML file changes.">⧉ Merge</button><button class="btn secondary" id="rdRestore">↺ Restore original image</button><button class="btn secondary" id="rdIgn" title="Never match this text in ANY HTML file">🚫 Ignore this text</button></div>
       </div>
     </div>
@@ -317,7 +319,9 @@
   <div id="mm" class="ovl">
     <div class="tp"><button class="btn small" id="mmClose">✕ Close (Esc)</button><b id="mmTitle"></b>
       <button class="btn secondary small" id="mmPv">‹</button><span class="vstatus" id="mmN"></span><button class="btn secondary small" id="mmNx">›</button>
-      <button class="btn secondary small" id="mmMode">▶ One by one</button></div>
+      <button class="btn secondary small" id="mmMode">▶ One by one</button>
+      <select id="mmFm" title="How every image is fitted"><option value="h">Fit ↔ horizontally</option><option value="v">Fit ↕ vertically</option></select><input type="number" id="mmZ" min="5" max="2000" step="5" style="width:64px;min-height:34px" title="Zoom % of that fit (used for every image)">%
+      <button class="btn secondary small" id="mmWheel" title="ON: the wheel scrolls up / down and Ctrl + wheel zooms. OFF: the wheel zooms.">↕ Wheel scroll</button></div>
     <div id="mmBody"></div>
   </div>
   <button class="btn" id="rdRet">◀ Back to the HTML (Esc)</button>
@@ -2520,7 +2524,23 @@ $("libFile").addEventListener("change", function(){
 /* matching: only the WORDS count. Capitals, - _ . , ; : ' spaces are ignored. A slash splits a text into separate alternatives (to/two matches "to" and also "two"). */
 var ignSet = {}; try{ JSON.parse(localStorage.getItem("strokes_ignore") || "[]").forEach(function(k){ ignSet[k] = 1; }); }catch(e){}
 function ignSave(){ try{ localStorage.setItem("strokes_ignore", JSON.stringify(Object.keys(ignSet))); }catch(e){} }
-var fixZ = 100; try{ fixZ = Math.max(5, Math.min(1000, parseFloat(localStorage.getItem("strokes_fixzoom")) || 100)); }catch(e){}
+/* fixed view for every image: fit the highlighted card horizontally or vertically in the viewer, then zoom by a percentage of that fit */
+var fixMode = "h", fixPct = 60;
+try{ fixMode = localStorage.getItem("strokes_fixmode") === "v" ? "v" : "h"; fixPct = Math.max(5, Math.min(2000, parseFloat(localStorage.getItem("strokes_fixpct")) || 60)); }catch(e){}
+function fitBase(rect, w, h){ return fixMode === "h" ? w / Math.max(1, rect[2] - rect[0]) : h / Math.max(1, rect[3] - rect[1]); }
+function fixKFor(rect, w, h){ return Math.max(0.01, Math.min(30, fitBase(rect, w, h) * fixPct / 100)); }
+function fixLabel(){ return (fixMode === "h" ? "fit ↔ horizontally" : "fit ↕ vertically") + " · " + fixPct + "%"; }
+function setFix(mode, pct, quiet){
+  fixMode = mode === "v" ? "v" : "h"; if(pct >= 5) fixPct = Math.min(2000, Math.round(pct));
+  try{ localStorage.setItem("strokes_fixmode", fixMode); localStorage.setItem("strokes_fixpct", String(fixPct)); }catch(e){}
+  $("rdFm").value = $("mmFm").value = fixMode; $("mmZ").value = fixPct;
+  if(rdEl.classList.contains("on") && curH && curH.view) rdView("fixed");
+  if(mmEl.classList.contains("on")) mmDraw();
+  if(!quiet) toast("Every image now opens: " + fixLabel() + ".");
+}
+/* the wheel option (same switch as on the main page): ON = wheel scrolls up / down and Ctrl + wheel zooms. OFF = wheel zooms and Ctrl + wheel scrolls */
+function syncWheelBtns(){ ["wheelBtn", "rdWheel", "mmWheel"].forEach(function(id){ var b = $(id); if(b) b.classList.toggle("on", wheelScroll); }); }
+function flipWheel(){ wheelScroll = !wheelScroll; try{ localStorage.setItem("strokes_wheel", wheelScroll ? "1" : "0"); }catch(e){} syncWheelBtns(); toast(wheelScroll ? "Wheel scrolls up / down. Ctrl + wheel zooms." : "Wheel zooms. Ctrl + wheel scrolls."); }
 function keysOf(t){
   var out = [], seen = {};
   String(t || "").toLowerCase().split("/").forEach(function(p){ var k = p.replace(/[^\p{L}\p{N}]+/gu, ""); if(k && !seen[k]){ seen[k] = 1; out.push(k); } });
@@ -2618,7 +2638,7 @@ function rdView(mode){
   var pv = $("rdPv"), pi = $("rdPi"), hl = $("rdHl"), cw = pv.clientWidth - 8, ch = pv.clientHeight - 8;
   var fitK = Math.min(cw / pvW, ch / pvH);
   if(mode === "page") pvk = fitK;
-  else if((mode === "card" || mode === "fixed") && pvRect) pvk = fixZ / 100;
+  else if((mode === "card" || mode === "fixed") && pvRect) pvk = fixKFor(pvRect, cw, ch);
   else if(mode === "fixed") pvk = fitK;
   rdApply();
   if((mode === "card" || mode === "fixed") && pvRect){
@@ -2627,13 +2647,13 @@ function rdView(mode){
   } else { pv.scrollLeft = 0; pv.scrollTop = 0; }
 }
 function rdApply(){
-  var pi = $("rdPi"), hl = $("rdHl"); $("rdZ").value = Math.round(pvk * 100); pi.style.width = Math.round(pvW * pvk) + "px"; pi.style.height = Math.round(pvH * pvk) + "px";
+  var pi = $("rdPi"), hl = $("rdHl"); var pv0 = $("rdPv"); $("rdZ").value = pvRect ? Math.round(pvk / fitBase(pvRect, pv0.clientWidth - 8, pv0.clientHeight - 8) * 100) : Math.round(pvk * 100); pi.style.width = Math.round(pvW * pvk) + "px"; pi.style.height = Math.round(pvH * pvk) + "px";
   if(pvRect){ hl.style.display = "block"; hl.style.left = pvRect[0] * pvk + "px"; hl.style.top = pvRect[1] * pvk + "px"; hl.style.width = (pvRect[2] - pvRect[0]) * pvk + "px"; hl.style.height = (pvRect[3] - pvRect[1]) * pvk + "px"; }
   else hl.style.display = "none";
 }
 $("rdPv").addEventListener("wheel", function(e){
   e.preventDefault(); var pv = $("rdPv"), pi = $("rdPi"), m = e.deltaMode === 1 ? 33 : 1;
-  if(e.ctrlKey){ pv.scrollTop += e.deltaY * m; pv.scrollLeft += e.deltaX * m; return; }          /* Ctrl + wheel: up / down */
+  if(wheelScroll ? !e.ctrlKey : e.ctrlKey){ pv.scrollTop += e.deltaY * m; pv.scrollLeft += e.deltaX * m; return; }          /* scroll up / down (see the ↕ Wheel scroll button) */
   var r = pi.getBoundingClientRect(), fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height;
   var fitK = Math.min((pv.clientWidth - 8) / pvW, (pv.clientHeight - 8) / pvH);
   pvk = Math.max(fitK * 0.5, Math.min(14, pvk * Math.pow(1.0015, -e.deltaY * m))); rdApply();     /* wheel: zoom around the pointer */
@@ -2641,8 +2661,13 @@ $("rdPv").addEventListener("wheel", function(e){
 }, { passive: false });
 $("rdFit").onclick = function(){ if(curH && curH.view) rdView("page"); };
 $("rdFoc").onclick = function(){ if(curH && curH.view) rdView("fixed"); };
-$("rdZ").addEventListener("change", function(){ var v = parseFloat(this.value); if(!(v >= 5)) { this.value = Math.round(pvk * 100); return; } fixZ = Math.min(1000, v); try{ localStorage.setItem("strokes_fixzoom", String(fixZ)); }catch(e){} if(curH && curH.view) rdView("fixed"); toast("Fixed zoom: " + fixZ + "%. Every word you click opens at this zoom."); });
-$("rdZfix").onclick = function(){ fixZ = Math.max(5, Math.min(1000, Math.round(pvk * 100))); try{ localStorage.setItem("strokes_fixzoom", String(fixZ)); }catch(e){} toast("Fixed zoom set to " + fixZ + "%. Every word you click opens at this zoom."); };
+$("rdZ").addEventListener("change", function(){ var v = parseFloat(this.value); if(!(v >= 5)){ rdApply(); return; } setFix($("rdFm").value, v); });
+$("rdFm").addEventListener("change", function(){ setFix(this.value, fixPct); });
+$("rdZfix").onclick = function(){ var v = parseFloat($("rdZ").value); if(v >= 5) setFix($("rdFm").value, v); };
+$("rdWheel").onclick = flipWheel; $("mmWheel").onclick = flipWheel; $("wheelBtn").addEventListener("click", syncWheelBtns); syncWheelBtns();
+$("mmZ").addEventListener("change", function(){ var v = parseFloat(this.value); if(v >= 5) setFix($("mmFm").value, v); });
+$("mmFm").addEventListener("change", function(){ setFix(this.value, fixPct); });
+$("rdFm").value = $("mmFm").value = fixMode; $("mmZ").value = fixPct;
 function rdStep(d){                                 /* the image before / after this one (cards without an image are skipped) */
   var l = curH && curH.loc; if(!l) return; var j = l.i + d; while(j >= 0 && j < l.l.length && !l.l[j].image) j += d;
   if(j >= 0 && j < l.l.length){ curH.view = l.l[j]; rdPaint(true); }
@@ -2739,21 +2764,34 @@ function mmTile(card, n){
   };
   return d;
 }
+function tileApply(vw){
+  var t = vw._s; if(!t) return; t.im.style.width = t.nw * t.k + "px"; t.im.style.height = t.nh * t.k + "px"; t.im.style.left = t.L + "px"; t.im.style.top = t.T + "px";
+  if(t.rect){ t.hl.style.display = "block"; t.hl.style.left = t.L + t.rect[0] * t.k + "px"; t.hl.style.top = t.T + t.rect[1] * t.k + "px"; t.hl.style.width = (t.rect[2] - t.rect[0]) * t.k + "px"; t.hl.style.height = (t.rect[3] - t.rect[1]) * t.k + "px"; }
+}
 function mmFill(tile, card){
   var vw = tile.querySelector(".vw"), loc = rdLocate(card), onPage = loc.sr && card.rect && card.src === loc.sr.id, url = onPage ? loc.sr.url : card.image;
-  var im = new Image(), hl = document.createElement("div"); im.style.cssText = "position:absolute;max-width:none;user-select:none"; hl.className = "mmhl"; hl.style.display = "none"; vw.appendChild(im); vw.appendChild(hl);
+  var im = new Image(), hl = document.createElement("div"); im.style.cssText = "position:absolute;max-width:none;user-select:none;-webkit-user-drag:none"; hl.className = "mmhl"; hl.style.display = "none"; vw.appendChild(im); vw.appendChild(hl);
+  vw.style.cursor = "grab";
   im.onload = function(){
-    var k = onPage ? fixZ / 100 : Math.min(vw.clientWidth / im.naturalWidth, vw.clientHeight / im.naturalHeight, fixZ / 100);
+    var w = vw.clientWidth, h = vw.clientHeight, k = onPage ? fixKFor(card.rect, w, h) : Math.min(w / im.naturalWidth, h / im.naturalHeight);
     var cx = onPage ? (card.rect[0] + card.rect[2]) / 2 : im.naturalWidth / 2, cy = onPage ? (card.rect[1] + card.rect[3]) / 2 : im.naturalHeight / 2;
-    var L = vw.clientWidth / 2 - cx * k, T = vw.clientHeight / 2 - cy * k;
-    im.style.width = im.naturalWidth * k + "px"; im.style.height = im.naturalHeight * k + "px"; im.style.left = L + "px"; im.style.top = T + "px";
-    if(onPage){ hl.style.display = "block"; hl.style.left = L + card.rect[0] * k + "px"; hl.style.top = T + card.rect[1] * k + "px"; hl.style.width = (card.rect[2] - card.rect[0]) * k + "px"; hl.style.height = (card.rect[3] - card.rect[1]) * k + "px"; }
+    vw._s = { k: k, L: w / 2 - cx * k, T: h / 2 - cy * k, nw: im.naturalWidth, nh: im.naturalHeight, rect: onPage ? card.rect : null, im: im, hl: hl }; tileApply(vw);
   };
   im.src = url;
+  vw.addEventListener("wheel", function(e){                      /* wheel over an image: zoom or scroll, as the ↕ Wheel scroll button says */
+    var t = vw._s; if(!t) return; e.preventDefault(); var m = e.deltaMode === 1 ? 33 : 1;
+    if(wheelScroll ? !e.ctrlKey : e.ctrlKey){ t.L -= e.deltaX * m; t.T -= e.deltaY * m; tileApply(vw); return; }
+    var r = vw.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top, nk = Math.max(0.01, Math.min(30, t.k * Math.pow(1.0015, -e.deltaY * m))), f = nk / t.k;
+    t.L = px - (px - t.L) * f; t.T = py - (py - t.T) * f; t.k = nk; tileApply(vw);
+  }, { passive: false });
+  var pan = null;
+  vw.addEventListener("pointerdown", function(e){ if(e.pointerType === "touch" || e.button !== 0 || !vw._s) return; e.preventDefault(); pan = [e.clientX, e.clientY, vw._s.L, vw._s.T]; vw.setPointerCapture(e.pointerId); vw.style.cursor = "grabbing"; });
+  vw.addEventListener("pointermove", function(e){ if(pan){ vw._s.L = pan[2] + e.clientX - pan[0]; vw._s.T = pan[3] + e.clientY - pan[1]; tileApply(vw); } });
+  ["pointerup", "pointercancel"].forEach(function(ev){ vw.addEventListener(ev, function(){ pan = null; vw.style.cursor = "grab"; }); });
 }
 function mmDraw(){
   var body = $("mmBody"); body.className = mmOne ? "one" : ""; body.innerHTML = "";
-  $("mmTitle").innerHTML = '<span class="n">' + mmList.length + '</span>matches · zoom ' + fixZ + '%';
+  $("mmTitle").innerHTML = '<span class="n">' + mmList.length + '</span>matches · ' + fixLabel();
   $("mmMode").textContent = mmOne ? "▦ Show all" : "▶ One by one";
   $("mmPv").style.display = $("mmNx").style.display = $("mmN").style.display = mmOne ? "" : "none"; $("mmN").textContent = (mmI + 1) + " / " + mmList.length;
   var tiles = (mmOne ? [mmList[mmI]] : mmList).map(function(c, i){ var t = mmTile(c, mmOne ? mmI : i); body.appendChild(t); return [t, c]; });
@@ -2791,6 +2829,11 @@ document.addEventListener("keydown", function(e){
     if(e.key === "Escape"){ e.preventDefault(); mmClose(); return; }
     if(mmOne && (e.key === "ArrowRight" || e.key === "ArrowDown")){ e.preventDefault(); mmStep(1); return; }
     if(mmOne && (e.key === "ArrowLeft" || e.key === "ArrowUp")){ e.preventDefault(); mmStep(-1); return; }
+    return;
+  }
+  if(rdEl.classList.contains("on") && !editRet && (e.ctrlKey || e.metaKey) && (e.key === "ArrowRight" || e.key === "ArrowLeft") && !/INPUT|TEXTAREA|SELECT/.test((e.target && e.target.tagName) || "")){
+    e.preventDefault(); var nm = rdMatches().length;
+    if(nm > 1){ curH.ci = (curH.ci + (e.key === "ArrowRight" ? 1 : -1) + nm) % nm; rdSide(); } else toast("This word has only one image in the editor.");
     return;
   }
   if(rdEl.classList.contains("on") && !/INPUT|TEXTAREA|SELECT/.test((e.target && e.target.tagName) || "")){
