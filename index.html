@@ -303,11 +303,11 @@
 
 
   <div id="lib" class="ovl">
-    <div class="tp"><button class="btn small" id="libClose">✕ Close</button><b>📚 HTML files</b><button class="btn small" id="libAdd">＋ Import HTML</button><input type="file" id="libFile" accept=".html,.htm,text/html" multiple style="display:none"></div>
+    <div class="tp"><button class="btn small" id="libClose">✕ Close</button><b>📚 HTML files</b><button class="btn small" id="libAdd">＋ Import HTML</button><button class="btn secondary small" id="libFs" title="Hide the browser bars and use the whole screen (press again to leave)">⛶ Full screen</button><input type="file" id="libFile" accept=".html,.htm,text/html" multiple style="display:none"></div>
     <div id="libList"></div>
   </div>
   <div id="rd" class="ovl">
-    <div class="tp"><button class="btn small" id="rdBack">◀ Back</button><b id="rdTitle"></b><span class="vstatus" id="rdInfo"></span><button class="btn secondary small" id="rdUn" title="Put back the original image of EVERY merged word in this HTML">↺ Unmerge all</button><button class="btn secondary small" id="rdIgnL" title="Texts you chose to ignore in all HTML files">🚫 Ignored</button><button class="btn small" id="rdAll" title="Merge EVERY word that is also in the editor, using its first matching card. Only this HTML file changes.">⧉ Merge all</button><button class="btn secondary small" id="rdShare" title="Share this HTML with the matching images, pages, merges and your ignore list">📤 Share this HTML</button><button class="btn secondary small" id="rdExport" title="Download this HTML with your merged images">⬇ Export HTML</button></div>
+    <div class="tp"><button class="btn small" id="rdBack">◀ Back</button><b id="rdTitle"></b><span class="vstatus" id="rdInfo"></span><button class="btn secondary small" id="rdUn" title="Put back the original image of EVERY merged word in this HTML">↺ Unmerge all</button><button class="btn secondary small" id="rdIgnL" title="Texts you chose to ignore in all HTML files">🚫 Ignored</button><button class="btn small" id="rdAll" title="Merge EVERY word that is also in the editor, using its first matching card. Only this HTML file changes.">⧉ Merge all</button><button class="btn secondary small" id="rdFs" title="Hide the browser bars and use the whole screen (press again to leave)">⛶ Full screen</button><button class="btn secondary small" id="rdShare" title="Share this HTML with the matching images, pages, merges and your ignore list">📤 Share this HTML</button><button class="btn secondary small" id="rdExport" title="Download this HTML with your merged images">⬇ Export HTML</button></div>
     <div id="rdIgnP"></div>
     <div class="bd"><div id="rdText"></div>
       <div id="rdSide">
@@ -329,7 +329,7 @@
   <div id="mm" class="ovl">
     <div class="tp"><button class="btn small" id="mmClose">✕ Close (Esc)</button><b id="mmTitle"></b>
       <button class="btn secondary small" id="mmPv">‹</button><span class="vstatus" id="mmN"></span><button class="btn secondary small" id="mmNx">›</button>
-      <button class="btn secondary small" id="mmMode">▶ One by one</button>
+      <button class="btn secondary small" id="mmMode">▶ One by one</button><button class="btn secondary small" id="mmFs" title="Hide the browser bars and use the whole screen (press again to leave)">⛶ Full screen</button>
       <select id="mmFm" title="How every image is fitted"><option value="ch">Card · fit ↔ horizontally</option><option value="cv">Card · fit ↕ vertically</option><option value="ph">Page · fit ↔ horizontally</option><option value="pv">Page · fit ↕ vertically</option></select><button class="btn secondary small" id="mmWheel" title="ON: the wheel scrolls up / down and Ctrl + wheel zooms. OFF: the wheel zooms.">↕ Wheel scroll</button></div>
     <div id="mmBody"></div>
   </div>
@@ -3127,6 +3127,19 @@ function addHtmlShare(S){
   });
 }
 function shareAfter(){ var S = (typeof SHARED_SNAPSHOT !== "undefined") ? SHARED_SNAPSHOT : null; if(S && S.kind === "html") addHtmlShare(S).catch(function(){ toast("Could not add the shared HTML on this device."); }); }
+
+/* ===== full screen (works on laptops, Android and iPad; an iPhone browser cannot, so it gets the Home Screen tip) ===== */
+function fsEl(){ return document.fullscreenElement || document.webkitFullscreenElement || null; }
+function fsToggle(){
+  var de = document.documentElement;
+  if(fsEl()){ var ex = document.exitFullscreen || document.webkitExitFullscreen; if(ex) ex.call(document); return; }
+  var rq = de.requestFullscreen || de.webkitRequestFullscreen;
+  if(!rq){ toast("This browser cannot go full screen from a button (iPhone). Tap Share, then “Add to Home Screen”, and open it from the Home Screen: no browser bars."); return; }
+  try{ var pr = rq.call(de, { navigationUI: "hide" }); if(pr && pr.catch) pr.catch(function(){ toast("Full screen was blocked by the browser."); }); }catch(e){ toast("Full screen was blocked by the browser."); }
+}
+function fsSync(){ var on = !!fsEl(); ["rdFs", "libFs", "mmFs"].forEach(function(id){ var b = $(id); if(b) b.textContent = on ? "⛶ Exit full screen" : "⛶ Full screen"; }); }
+["rdFs", "libFs", "mmFs"].forEach(function(id){ $(id).addEventListener("click", fsToggle); });
+document.addEventListener("fullscreenchange", fsSync); document.addEventListener("webkitfullscreenchange", fsSync);
 
 if(APP){
   try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(e){}
