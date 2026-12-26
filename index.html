@@ -2568,7 +2568,7 @@ function syncWheelBtns(){ ["wheelBtn", "rdWheel", "mmWheel"].forEach(function(id
 function flipWheel(){ wheelScroll = !wheelScroll; try{ localStorage.setItem("strokes_wheel", wheelScroll ? "1" : "0"); }catch(e){} syncWheelBtns(); toast(wheelScroll ? "Wheel scrolls up / down. Ctrl + wheel zooms." : "Wheel zooms. Ctrl + wheel scrolls."); }
 function keysOf(t){
   var out = [], seen = {};
-  String(t || "").toLowerCase().split("/").forEach(function(p){ var k = p.replace(/[^\p{L}\p{N}]+/gu, ""); if(k && !seen[k]){ seen[k] = 1; out.push(k); } });
+  String(t || "").normalize("NFC").toLowerCase().split("/").forEach(function(p){ var k = p.replace(/[^\p{L}\p{M}\p{N}]+/gu, "");     /* \p{M} keeps vowel signs and pulli of Tamil and other scripts */ if(k && !seen[k]){ seen[k] = 1; out.push(k); } });
   return out;
 }
 function normT(t){ return keysOf(t).join("/"); }
