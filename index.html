@@ -157,6 +157,15 @@
   #rdPi{display:block;user-select:none;-webkit-user-drag:none;max-width:none;}
   #rdHl{position:absolute;border:3px solid #16a34a;background:rgba(22,163,74,.14);box-shadow:0 0 0 9999px rgba(0,0,0,.42);pointer-events:none;display:none;}
   #rdPmsg{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:12px;color:#666;font-size:13px;background:#fff;}
+  .mdl{position:fixed;inset:0;z-index:360;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.55);}
+  .mdl.on{display:flex;} .mdl .bx{background:var(--surface);color:var(--text);border:1px solid var(--border-strong);border-radius:14px;padding:16px;width:min(380px,92vw);display:flex;flex-direction:column;gap:12px;}
+  .mdl .row{display:flex;gap:10px;align-items:center;} .mdl input[type=number]{width:90px;min-height:38px;}
+  #iw{z-index:325;} #iwBd{flex:1;min-height:0;display:flex;}
+  #iwWords{flex:1 1 36%;overflow:auto;padding:12px;border-right:1px solid var(--border);}
+  #iwPage{flex:1 1 64%;overflow:auto;padding:10px;background:var(--stage);}
+  #iwPage img{width:100%;display:block;background:#fff;cursor:grab;}
+  #iwWords .hd{font-weight:700;margin-bottom:8px;} .iwr{display:flex;gap:8px;padding:4px 8px;border-radius:6px;font-size:16px;} .iwr .n{color:var(--text-soft);min-width:2.4em;text-align:right;} .iwr.new{background:rgba(22,163,74,.2);font-weight:600;}
+  @media (max-width:700px){#iwBd{flex-direction:column;} #iwWords{border-right:0;border-bottom:1px solid var(--border);flex-basis:40%;}}
   #mobside{display:none;}
   #app.mob.mob-img #mobside{display:flex;flex-direction:column;justify-content:space-evenly;align-items:stretch;gap:10px;flex:0 0 auto;width:calc(64px + env(safe-area-inset-left,0px));padding:8px 6px 8px calc(6px + env(safe-area-inset-left,0px));background:var(--surface);border-right:1px solid var(--border);z-index:5;}
   .mbb.side{min-width:0;width:100%;height:auto;min-height:48px;max-height:84px;flex:1 1 0;padding:0 2px;font-size:13px;}
@@ -308,7 +317,7 @@
           <div class="lbl"><button class="btn secondary small" id="rdBf" title="The image before this one">⏮ Before</button><button class="btn secondary small" id="rdAf" title="The image after this one">After ⏭</button>
             <button class="btn secondary small" id="rdMp" title="Another card with the same text">‹</button><span id="rdMn"></span><button class="btn secondary small" id="rdMx" title="Another card with the same text">›</button>
             <button class="btn secondary small" id="rdFit" title="Show the whole page">Page</button><button class="btn secondary small" id="rdFoc" title="Go to the card at your fixed zoom">Card</button>
-            <select id="rdFm" title="Every image: horizontally = its left and right edges touch the view, vertically = its top and bottom edges touch the view"><option value="h">Fit ↔ horizontally</option><option value="v">Fit ↕ vertically</option></select>
+            <select id="rdFm" title="Pick ONE: the card or the whole page, fitted so its left and right edges (horizontally) or top and bottom edges (vertically) touch the view. Used for every image."><option value="ch">Card · fit ↔ horizontally</option><option value="cv">Card · fit ↕ vertically</option><option value="ph">Page · fit ↔ horizontally</option><option value="pv">Page · fit ↕ vertically</option></select>
                         <button class="btn secondary small" id="rdWheel" title="ON: the wheel scrolls up / down and Ctrl + wheel zooms. OFF: the wheel zooms.">↕ Wheel scroll</button>
             <button class="btn secondary small" id="rdEd" title="Open this page in the main editor to cut / edit it (Esc comes back here)">✎ Edit page</button></div>
           <div id="rdPv"><div id="rdPw"><img id="rdPi" alt=""><div id="rdHl"></div></div><div id="rdPmsg"></div></div>
@@ -320,10 +329,22 @@
     <div class="tp"><button class="btn small" id="mmClose">✕ Close (Esc)</button><b id="mmTitle"></b>
       <button class="btn secondary small" id="mmPv">‹</button><span class="vstatus" id="mmN"></span><button class="btn secondary small" id="mmNx">›</button>
       <button class="btn secondary small" id="mmMode">▶ One by one</button>
-      <select id="mmFm" title="How every image is fitted"><option value="h">Fit ↔ horizontally</option><option value="v">Fit ↕ vertically</option></select><button class="btn secondary small" id="mmWheel" title="ON: the wheel scrolls up / down and Ctrl + wheel zooms. OFF: the wheel zooms.">↕ Wheel scroll</button></div>
+      <select id="mmFm" title="How every image is fitted"><option value="ch">Card · fit ↔ horizontally</option><option value="cv">Card · fit ↕ vertically</option><option value="ph">Page · fit ↔ horizontally</option><option value="pv">Page · fit ↕ vertically</option></select><button class="btn secondary small" id="mmWheel" title="ON: the wheel scrolls up / down and Ctrl + wheel zooms. OFF: the wheel zooms.">↕ Wheel scroll</button></div>
     <div id="mmBody"></div>
   </div>
   <button class="btn" id="rdRet">◀ Back to the HTML (Esc)</button>
+  <div id="pdfd" class="mdl"><div class="bx">
+    <b style="font-size:16px">📄 Export pages as PDF</b>
+    <div class="vstatus" id="pdfInfo"></div>
+    <div class="row">From page <input type="number" id="pdfA" min="1"> to page <input type="number" id="pdfB" min="1"></div>
+    <div class="row" style="justify-content:flex-end"><button class="btn secondary" id="pdfNo">Cancel</button><button class="btn" id="pdfGo">Export PDF</button></div>
+  </div></div>
+  <div id="iw" class="ovl">
+    <div class="tp"><button class="btn small" id="iwClose">✕ Close</button><b>📝 Import words</b>
+      <button class="btn secondary small" id="iwPrev" title="Previous page (←)">◀ Prev</button><select id="iwSel" title="Go to any page"></select><button class="btn secondary small" id="iwNext" title="Next page (→)">Next ▶</button>
+      <button class="btn small" id="iwPaste" title="Put the text on the clipboard into this page now (one word per line). Ctrl + V does the same.">📋 Paste</button><button class="btn secondary small" id="iwCopy" title="Copy the whole page image">⧉ Copy page</button></div>
+    <div id="iwBd"><div id="iwWords"></div><div id="iwPage"><img id="iwImg" alt="" draggable="true"><div class="vstatus" style="margin-top:6px">Drag this page image into another app or window to use it there.</div></div></div>
+  </div>
   <div id="pe">
     <div class="top">
       <button class="btn small" id="peDone">✕ Done</button>
@@ -396,6 +417,8 @@
         <button class="btn secondary small" id="pgPrev" title="Previous page">◀</button>
         <button class="btn secondary small" id="pgNext" title="Next page">▶</button>
         <button class="btn secondary small" id="pgMgr" title="Full-screen page editor: go through the pages, crop, delete, reorder">✂ Edit pages</button>
+        <button class="btn secondary small" id="pdfBtn" title="Export the pages (as cropped now) to a PDF. You choose from which page to which page.">📄 Export PDF</button>
+        <button class="btn secondary small" id="iwBtn" title="Import words: see the page on the right, paste the text, move between pages">📝 Import words</button>
         <select id="srcSel" title="Source image"></select>
         <button class="btn secondary small" id="zOut" title="Zoom out">−</button>
         <button class="btn secondary small" id="zIn" title="Zoom in">+</button>
@@ -2524,15 +2547,21 @@ $("libFile").addEventListener("change", function(){
 var ignSet = {}; try{ JSON.parse(localStorage.getItem("strokes_ignore") || "[]").forEach(function(k){ ignSet[k] = 1; }); }catch(e){}
 function ignSave(){ try{ localStorage.setItem("strokes_ignore", JSON.stringify(Object.keys(ignSet))); }catch(e){} }
 /* fixed view for every image: fit the highlighted card horizontally or vertically in the viewer, then zoom by a percentage of that fit */
-var fixMode = "h"; try{ fixMode = localStorage.getItem("strokes_fixmode") === "v" ? "v" : "h"; }catch(e){}
-function fixKFor(rect, w, h){ return Math.max(0.01, Math.min(30, fixMode === "h" ? w / Math.max(1, rect[2] - rect[0]) : h / Math.max(1, rect[3] - rect[1]))); }   /* the card's two edges touch the two edges of the view */
-function fixLabel(){ return fixMode === "h" ? "fit ↔ horizontally" : "fit ↕ vertically"; }
+/* one fixed view for every image, ONE choice at a time: fit the CARD or the WHOLE PAGE, horizontally or vertically */
+var FIXES = { ch: "card · fit ↔ horizontally", cv: "card · fit ↕ vertically", ph: "page · fit ↔ horizontally", pv: "page · fit ↕ vertically" };
+var fixMode = "ch"; try{ var fm0 = localStorage.getItem("strokes_fixmode"); fixMode = FIXES[fm0] ? fm0 : (fm0 === "v" ? "cv" : "ch"); }catch(e){}
+function fixKFor(rect, w, h, nw, nh){            /* the two edges touch the two edges of the view */
+  var horiz = fixMode.charAt(1) === "h", page = fixMode.charAt(0) === "p";
+  var sw = page ? nw : Math.max(1, rect[2] - rect[0]), sh = page ? nh : Math.max(1, rect[3] - rect[1]);
+  return Math.max(0.005, Math.min(30, horiz ? w / sw : h / sh));
+}
+function fixLabel(){ return FIXES[fixMode]; }
 function setFix(mode){
-  fixMode = mode === "v" ? "v" : "h"; try{ localStorage.setItem("strokes_fixmode", fixMode); }catch(e){}
+  fixMode = FIXES[mode] ? mode : "ch"; try{ localStorage.setItem("strokes_fixmode", fixMode); }catch(e){}
   $("rdFm").value = $("mmFm").value = fixMode;
   if(rdEl.classList.contains("on") && curH && curH.view) rdView("fixed");
   if(mmEl.classList.contains("on")) mmDraw();
-  toast("Every image now opens " + fixLabel() + ": left and right edges touch the view." .replace("left and right", fixMode === "h" ? "left and right" : "top and bottom"));
+  toast("Every image now opens: " + fixLabel() + ".");
 }
 /* the wheel option (same switch as on the main page): ON = wheel scrolls up / down and Ctrl + wheel zooms. OFF = wheel zooms and Ctrl + wheel scrolls */
 function syncWheelBtns(){ ["wheelBtn", "rdWheel", "mmWheel"].forEach(function(id){ var b = $(id); if(b) b.classList.toggle("on", wheelScroll); }); }
@@ -2634,7 +2663,7 @@ function rdView(mode){
   var pv = $("rdPv"), pi = $("rdPi"), hl = $("rdHl"), cw = pv.clientWidth - 8, ch = pv.clientHeight - 8;
   var fitK = Math.min(cw / pvW, ch / pvH);
   if(mode === "page") pvk = fitK;
-  else if((mode === "card" || mode === "fixed") && pvRect) pvk = fixKFor(pvRect, pv.clientWidth, pv.clientHeight);
+  else if((mode === "card" || mode === "fixed") && pvRect) pvk = fixKFor(pvRect, pv.clientWidth, pv.clientHeight, pvW, pvH);
   else if(mode === "fixed") pvk = fitK;
   rdApply();
   if((mode === "card" || mode === "fixed") && pvRect){
@@ -2765,7 +2794,7 @@ function mmFill(tile, card){
   var im = new Image(), hl = document.createElement("div"); im.style.cssText = "position:absolute;max-width:none;user-select:none;-webkit-user-drag:none"; hl.className = "mmhl"; hl.style.display = "none"; vw.appendChild(im); vw.appendChild(hl);
   vw.style.cursor = "grab";
   im.onload = function(){
-    var w = vw.clientWidth, h = vw.clientHeight, k = onPage ? fixKFor(card.rect, w, h) : Math.min(w / im.naturalWidth, h / im.naturalHeight);
+    var w = vw.clientWidth, h = vw.clientHeight, k = onPage ? fixKFor(card.rect, w, h, im.naturalWidth, im.naturalHeight) : Math.min(w / im.naturalWidth, h / im.naturalHeight);
     var cx = onPage ? (card.rect[0] + card.rect[2]) / 2 : im.naturalWidth / 2, cy = onPage ? (card.rect[1] + card.rect[3]) / 2 : im.naturalHeight / 2;
     vw._s = { k: k, L: w / 2 - cx * k, T: h / 2 - cy * k, nw: im.naturalWidth, nh: im.naturalHeight, rect: onPage ? card.rect : null, im: im, hl: hl }; tileApply(vw);
   };
@@ -2833,6 +2862,100 @@ document.addEventListener("keydown", function(e){
     if(e.key === "ArrowLeft" || e.key === "ArrowUp"){ e.preventDefault(); rdNextMatch(-1); return; }
   }
   if(e.key === "Escape"){ if(rdEl.classList.contains("on")) $("rdBack").click(); else if(libEl.classList.contains("on")) libEl.classList.remove("on"); } });
+
+/* ===== export pages as PDF (the pages as they are now, cropped) ===== */
+function b64Bytes(b64){ var bin = atob(b64), n = bin.length, u = new Uint8Array(n); for(var i = 0; i < n; i++) u[i] = bin.charCodeAt(i); return u; }
+function pageJpeg(sr){
+  return loadImage(sr.url).then(function(im){
+    var w = im.naturalWidth, h = im.naturalHeight;
+    if(/^data:image\/jpeg/.test(sr.url)) return { bytes: b64Bytes(sr.url.split(",")[1]), w: w, h: h };
+    var c = document.createElement("canvas"); c.width = w; c.height = h; var x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, w, h); x.drawImage(im, 0, 0);
+    return { bytes: b64Bytes(c.toDataURL("image/jpeg", 0.92).split(",")[1]), w: w, h: h };
+  });
+}
+function buildPdf(pgs){
+  var enc = new TextEncoder(), parts = [], offs = [], len = 0, n = pgs.length;
+  function add(x){ var b = typeof x === "string" ? enc.encode(x) : x; parts.push(b); len += b.length; }
+  function start(no){ offs[no] = len; }
+  add("%PDF-1.4\n%\u00e2\u00e3\u00cf\u00d3\n");
+  start(1); add("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
+  var kids = pgs.map(function(p, i){ return (3 + 3 * i) + " 0 R"; }).join(" ");
+  start(2); add("2 0 obj\n<< /Type /Pages /Kids [" + kids + "] /Count " + n + " >>\nendobj\n");
+  pgs.forEach(function(p, i){
+    var po = 3 + 3 * i, co = po + 1, io = po + 2, land = p.w > p.h, sc = Math.min((land ? 842 : 595) / p.w, (land ? 595 : 842) / p.h);
+    var W = (p.w * sc).toFixed(2), H = (p.h * sc).toFixed(2), cs = "q " + W + " 0 0 " + H + " 0 0 cm /Im0 Do Q";
+    start(po); add(po + " 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 " + W + " " + H + "] /Resources << /XObject << /Im0 " + io + " 0 R >> >> /Contents " + co + " 0 R >>\nendobj\n");
+    start(co); add(co + " 0 obj\n<< /Length " + cs.length + " >>\nstream\n" + cs + "\nendstream\nendobj\n");
+    start(io); add(io + " 0 obj\n<< /Type /XObject /Subtype /Image /Width " + p.w + " /Height " + p.h + " /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length " + p.bytes.length + " >>\nstream\n"); add(p.bytes); add("\nendstream\nendobj\n");
+  });
+  var total = 3 + 3 * n, xr = len, t = "xref\n0 " + total + "\n0000000000 65535 f \n";
+  for(var k = 1; k < total; k++) t += ("0000000000" + offs[k]).slice(-10) + " 00000 n \n";
+  add(t + "trailer\n<< /Size " + total + " /Root 1 0 R >>\nstartxref\n" + xr + "\n%%EOF\n");
+  return new Blob(parts, { type: "application/pdf" });
+}
+var pdfd = $("pdfd");
+$("pdfBtn").addEventListener("click", function(){
+  var n = realSrcs().length; if(!n){ toast("There are no pages to export yet."); return; }
+  $("pdfInfo").textContent = "The editor has " + n + " page" + (n > 1 ? "s" : "") + ". Only the pages are exported, as they look now (cropped).";
+  $("pdfA").max = $("pdfB").max = n; $("pdfA").value = 1; $("pdfB").value = n; pdfd.classList.add("on");
+});
+$("pdfNo").addEventListener("click", function(){ pdfd.classList.remove("on"); });
+$("pdfGo").addEventListener("click", function(){
+  var l = realSrcs(), n = l.length, a = parseInt($("pdfA").value, 10), b = parseInt($("pdfB").value, 10);
+  if(!(a >= 1 && b >= a && b <= n)){ toast("Choose pages from 1 to " + n + ", and “to” must not be smaller than “from”."); return; }
+  pdfd.classList.remove("on"); var out = [], i = a - 1;
+  (function next(){
+    if(i >= b){
+      var blob = buildPdf(out), u = URL.createObjectURL(blob), el = document.createElement("a");
+      el.href = u; el.download = "Pages " + a + (b > a ? "-" + b : "") + ".pdf"; document.body.appendChild(el); el.click(); setTimeout(function(){ URL.revokeObjectURL(u); el.remove(); }, 5000);
+      toast("PDF saved: " + out.length + " page" + (out.length > 1 ? "s" : "") + " (" + a + " to " + b + ")."); return;
+    }
+    toast("Preparing page " + (i + 1) + " of " + b + "…");
+    pageJpeg(l[i]).then(function(p){ out.push(p); i++; setTimeout(next, 0); }, function(){ toast("Could not read page " + (i + 1) + "."); });
+  })();
+});
+/* ===== import words: page on the right, the page's words on the left, paste, move between pages ===== */
+var iwEl = $("iw"), iwNew = {}, iwBlob = null, iwType = "image/png", iwName = "page";
+function iwOpen(){ if(!realSrcs().length){ toast("Add a page first."); return; } iwEl.classList.add("on"); iwShow(); }
+function iwShow(){
+  var l = realSrcs(), sr = srcById(state.srcId), sel = $("iwSel"); if(!sr || sr.placeholder) sr = l[0];
+  if(sr.id !== state.srcId){ showSource(sr.id, function(){ applyZoom(fitZoom()); stage.scrollTo(padX, padY); }); }
+  sel.innerHTML = ""; l.forEach(function(x, i){ var o = document.createElement("option"); o.value = x.id; o.textContent = (i + 1) + " / " + l.length + " · " + x.name; if(x.id === sr.id) o.selected = true; sel.appendChild(o); });
+  var im = $("iwImg"); if(im.getAttribute("data-id") !== sr.id){ im.setAttribute("data-id", sr.id); im.src = sr.url; $("iwPage").scrollTop = 0;
+    iwName = (sr.name || "page").replace(/[^\w.-]+/g, "_"); fetch(sr.url).then(function(r){ return r.blob(); }).then(function(b){ if(iwBlob) URL.revokeObjectURL(iwBlob); iwBlob = URL.createObjectURL(b); iwType = b.type || "image/png"; }); }
+  var W = $("iwWords"), first = null; W.innerHTML = ""; var hd = document.createElement("div"); hd.className = "hd";
+  var filled = state.cards.filter(function(c){ return (c.text || "").trim(); }); hd.textContent = "Words on this page (" + filled.length + ")"; W.appendChild(hd);
+  if(!filled.length){ var e = document.createElement("div"); e.className = "vstatus"; e.textContent = "No words yet. Copy some text, then tap Paste."; W.appendChild(e); }
+  state.cards.forEach(function(c, i){ if(!(c.text || "").trim()) return; var r = document.createElement("div"); r.className = "iwr" + (iwNew[c.id] ? " new" : ""); r.innerHTML = '<span class="n"></span><span class="t"></span>'; r.querySelector(".n").textContent = (i + 1) + "."; r.querySelector(".t").textContent = c.text; W.appendChild(r); if(iwNew[c.id] && !first) first = r; });
+  if(first) first.scrollIntoView({ block: "center" });
+}
+function iwGo(id){ showSource(id, function(){ applyZoom(fitZoom()); stage.scrollTo(padX, padY); }); iwShow(); }
+function iwStep(d){ var l = realSrcs(); if(l.length < 2) return; var i = 0; l.forEach(function(x, k){ if(x.id === state.srcId) i = k; }); iwGo(l[(i + d + l.length) % l.length].id); }
+function iwImport(text){
+  var lines = String(text || "").split(/\r?\n/).map(function(x){ return x.trim(); }).filter(Boolean);
+  if(!lines.length){ toast("The clipboard has no text."); return; }
+  var before = {}; state.cards.forEach(function(c){ before[c.id] = c.text; });
+  addWordLines(lines);
+  state.cards.forEach(function(c){ if(before[c.id] === undefined || before[c.id] !== c.text) iwNew[c.id] = 1; });
+  iwShow();
+}
+$("iwBtn").addEventListener("click", iwOpen);
+$("iwClose").addEventListener("click", function(){ iwEl.classList.remove("on"); });
+$("iwPrev").addEventListener("click", function(){ iwStep(-1); }); $("iwNext").addEventListener("click", function(){ iwStep(1); });
+$("iwSel").addEventListener("change", function(){ iwGo(this.value); });
+$("iwCopy").addEventListener("click", function(){ var sr = srcById(state.srcId); copyImage(sr && !sr.placeholder && sr.url, "Page image copied."); });
+$("iwPaste").addEventListener("click", function(){
+  if(!navigator.clipboard || !navigator.clipboard.readText){ toast("This browser cannot paste from a button. Press Ctrl + V instead."); return; }
+  navigator.clipboard.readText().then(iwImport, function(){ toast("Paste was blocked. Allow clipboard access, or press Ctrl + V."); });
+});
+$("iwImg").addEventListener("dragstart", function(e){                /* drag the page image out into another app */
+  try{ e.dataTransfer.effectAllowed = "copy"; if(iwBlob) e.dataTransfer.setData("DownloadURL", iwType + ":" + iwName + (iwType.indexOf("jpeg") > -1 ? ".jpg" : ".png") + ":" + iwBlob); }catch(err){}
+});
+document.addEventListener("paste", function(e){ if(!iwEl.classList.contains("on") || /INPUT|TEXTAREA|SELECT/.test((e.target && e.target.tagName) || "")) return; e.preventDefault(); iwImport(e.clipboardData ? e.clipboardData.getData("text") : ""); });
+document.addEventListener("keydown", function(e){
+  if(!iwEl.classList.contains("on") || /INPUT|TEXTAREA|SELECT/.test((e.target && e.target.tagName) || "")) return;
+  if(e.key === "Escape"){ iwEl.classList.remove("on"); } else if(e.key === "ArrowRight"){ e.preventDefault(); iwStep(1); } else if(e.key === "ArrowLeft"){ e.preventDefault(); iwStep(-1); }
+});
 
 if(APP){
   try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(e){}
