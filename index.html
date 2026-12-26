@@ -128,6 +128,7 @@
   @media (max-width:700px){#rd .bd{flex-direction:column;} #rdText{border-right:0;border-bottom:1px solid var(--border);font-size:16px;}}
   .w{cursor:pointer;padding:1px 3px;border-radius:5px;}
   .w.m{color:#c2410c;font-weight:700;background:rgba(251,146,60,.2);}
+  .w.m2{color:#1d4ed8;font-weight:700;background:rgba(59,130,246,.16);}
   .w.ed{border-bottom:3px solid #16a34a;}
   .w.sel{outline:2px solid var(--accent);}
   #rdSide .lbl{font-size:12px;color:var(--text-soft);margin-bottom:4px;display:flex;gap:6px;align-items:center;}
@@ -2573,13 +2574,13 @@ function keysOf(t){
 }
 function normT(t){ return keysOf(t).join("/"); }
 function edMap(){
-  var m = {}; allCards().forEach(function(c){ if(!c.image) return; keysOf(c.text).forEach(function(k){ (m[k] = m[k] || []).push(c); }); });
+  var m = {}; allCards().forEach(function(c){ keysOf(c.text).forEach(function(k){ (m[k] = m[k] || []).push(c); }); });
   return m;
 }
 function matchesOf(w){
   var out = [], map = (curH && curH.map) || edMap();
   keysOf(w.text).forEach(function(k){ if(ignSet[k]) return; (map[k] || []).forEach(function(c){ if(out.indexOf(c) < 0) out.push(c); }); });
-  return out;
+  return out.filter(function(c){ return c.image; }).concat(out.filter(function(c){ return !c.image; }));       /* cards with an image first, text-only cards after */
 }
 function rdOpen(id){
   toast("Opening…");
@@ -2593,14 +2594,15 @@ function rdOpen(id){
 function rdDraw(){
   var box = $("rdText"); box.innerHTML = ""; var ws = curH.f.st.words, n = 0, frag = document.createDocumentFragment();
   curH.map = edMap();
+  var n2 = 0;
   ws.forEach(function(w, i){
     var sp = document.createElement("span"); sp.className = "w"; sp.setAttribute("data-i", i); sp.textContent = w.text || "…";
-    if(matchesOf(w).length){ sp.classList.add("m"); n++; }
+    var ms0 = matchesOf(w); if(ms0.length){ var hasImg = !!ms0[0].image; sp.classList.add(hasImg ? "m" : "m2"); n++; if(!hasImg) n2++; }
     if(curH.edits[w.id]) sp.classList.add("ed");
     if(i === curH.sel) sp.classList.add("sel");
     frag.appendChild(sp); frag.appendChild(document.createTextNode(" "));
   });
-  box.appendChild(frag); $("rdInfo").textContent = n + " of " + ws.length + " words are in the editor";
+  box.appendChild(frag); $("rdInfo").textContent = n + " of " + ws.length + " words are in the editor" + (n2 ? " · " + n2 + " in blue have no image yet" : "");
 }
 $("rdText").addEventListener("click", function(e){
   var el = e.target.closest && e.target.closest(".w"); if(!el) return;
@@ -2651,10 +2653,12 @@ function rdPaint(focus){
   $("rdMerge").disabled = !c;
   if(!c){ $("rdPw").style.display = "none"; msg.style.display = "flex"; msg.textContent = w ? "No card with “" + w.text + "” and an image in the editor." : "—"; $("rdWhere").textContent = ""; $("rdBf").disabled = $("rdAf").disabled = true; return; }
   var loc = rdLocate(c); curH.loc = loc; msg.style.display = "none"; $("rdPw").style.display = "";
-  var imgs = loc.l.filter(function(k){ return k.image; });
-  $("rdWhere").textContent = "· image " + (imgs.indexOf(c) + 1) + " of " + imgs.length + (loc.sr ? " · " + loc.sr.name : "");
-  $("rdBf").disabled = imgs.indexOf(c) <= 0; $("rdAf").disabled = imgs.indexOf(c) >= imgs.length - 1;
-  var onPage = loc.sr && c.rect && c.src === loc.sr.id, url = onPage ? loc.sr.url : c.image;
+  var noImg = !c.image, imgs = loc.l.filter(function(k){ return k.image; }), ix = imgs.indexOf(c);
+  $("rdWhere").textContent = noImg ? "· no image cut for this word yet · showing its page" + (loc.sr ? " · " + loc.sr.name : "") : "· image " + (ix + 1) + " of " + imgs.length + (loc.sr ? " · " + loc.sr.name : "");
+  var hasPrev = false, hasNext = false; loc.l.forEach(function(k, j){ if(k.image && j < loc.i) hasPrev = true; if(k.image && j > loc.i) hasNext = true; });
+  $("rdBf").disabled = !hasPrev; $("rdAf").disabled = !hasNext; $("rdMerge").disabled = noImg;
+  var onPage = loc.sr && c.rect && c.src === loc.sr.id, url = (onPage || (noImg && loc.sr)) ? loc.sr.url : c.image;
+  if(!url){ $("rdPw").style.display = "none"; msg.style.display = "flex"; msg.textContent = "This card has no image and is not on a page."; return; }
   pvRect = onPage ? c.rect : null;
   var go = function(){ pvW = pi.naturalWidth; pvH = pi.naturalHeight; rdView(onPage ? "fixed" : "page"); };
   if(curH.pvUrl === url && pi.complete && pi.naturalWidth){ go(); } else { curH.pvUrl = url; pi.onload = go; pi.src = url; }
@@ -2724,7 +2728,7 @@ $("rdMerge").onclick = function(){
   }, function(){ toast("Could not read the images."); });
 };
 $("rdAll").onclick = function(){
-  curH.map = edMap(); var ws = curH.f.st.words, todo = ws.filter(function(w){ return matchesOf(w).length; });
+  curH.map = edMap(); var ws = curH.f.st.words, todo = ws.filter(function(w){ var mm = matchesOf(w); return mm.length && mm[0].image; });
   if(!todo.length){ toast("No word of this HTML is in the editor."); return; }
   if(!confirm("Merge " + todo.length + " word" + (todo.length > 1 ? "s" : "") + " with their editor images?\nOnly this HTML file changes. You can restore any word afterwards.")) return;
   var n = 0, id = curH.id;
@@ -2777,7 +2781,8 @@ function mmClose(){ mmEl.classList.remove("on"); }
 function mmTile(card, n){
   var d = document.createElement("div"), loc = rdLocate(card), imgs = loc.l.filter(function(k){ return k.image; });
   d.className = "mt"; d.innerHTML = '<div class="hd"><b></b><span style="flex:1"></span><button class="btn small" data-a="u" title="Use this one for Merge">✔ Use for merge</button><button class="btn secondary small" data-a="e" title="Open this page in the main editor">✎ Edit page</button></div><div class="vw"></div>';
-  d.querySelector("b").textContent = (n + 1) + " / " + mmList.length + " · " + (loc.sr ? loc.sr.name : "no page") + " · image " + (imgs.indexOf(card) + 1);
+  d.querySelector("b").textContent = (n + 1) + " / " + mmList.length + " · " + (loc.sr ? loc.sr.name : "no page") + (card.image ? " · image " + (imgs.indexOf(card) + 1) : " · no image yet (whole page)");
+  if(!card.image) d.querySelector("[data-a=u]").disabled = true;
   d.onclick = function(e){
     var a = e.target.getAttribute && e.target.getAttribute("data-a");
     if(a === "u"){ var j = mmList.indexOf(card); mmClose(); curH.ci = Math.max(0, j); rdSide(); }
@@ -2790,7 +2795,8 @@ function tileApply(vw){
   if(t.rect){ t.hl.style.display = "block"; t.hl.style.left = t.L + t.rect[0] * t.k + "px"; t.hl.style.top = t.T + t.rect[1] * t.k + "px"; t.hl.style.width = (t.rect[2] - t.rect[0]) * t.k + "px"; t.hl.style.height = (t.rect[3] - t.rect[1]) * t.k + "px"; }
 }
 function mmFill(tile, card){
-  var vw = tile.querySelector(".vw"), loc = rdLocate(card), onPage = loc.sr && card.rect && card.src === loc.sr.id, url = onPage ? loc.sr.url : card.image;
+  var vw = tile.querySelector(".vw"), loc = rdLocate(card), onPage = loc.sr && card.rect && card.src === loc.sr.id, url = (onPage || (!card.image && loc.sr)) ? loc.sr.url : card.image;
+  if(!url) return;
   var im = new Image(), hl = document.createElement("div"); im.style.cssText = "position:absolute;max-width:none;user-select:none;-webkit-user-drag:none"; hl.className = "mmhl"; hl.style.display = "none"; vw.appendChild(im); vw.appendChild(hl);
   vw.style.cursor = "grab";
   im.onload = function(){
@@ -2842,7 +2848,7 @@ function rdExportId(id){
 }
 function rdNextMatch(d){
   if(!curH) return; var els = $("rdText").querySelectorAll(".w"), i = curH.sel, n = els.length;
-  for(var k = 1; k <= n; k++){ var j = ((i < 0 ? (d > 0 ? -1 : 0) : i) + d * k + n * 2) % n; if(els[j].classList.contains("m")){ els[j].click(); els[j].scrollIntoView({ block: "center", behavior: "smooth" }); return; } }
+  for(var k = 1; k <= n; k++){ var j = ((i < 0 ? (d > 0 ? -1 : 0) : i) + d * k + n * 2) % n; if(els[j].classList.contains("m") || els[j].classList.contains("m2")){ els[j].click(); els[j].scrollIntoView({ block: "center", behavior: "smooth" }); return; } }
 }
 document.addEventListener("keydown", function(e){
   if(editRet && e.key === "Escape"){ e.preventDefault(); rdReturn(); return; }
