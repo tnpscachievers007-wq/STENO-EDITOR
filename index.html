@@ -307,7 +307,7 @@
     <div id="libList"></div>
   </div>
   <div id="rd" class="ovl">
-    <div class="tp"><button class="btn small" id="rdBack">◀ Back</button><b id="rdTitle"></b><span class="vstatus" id="rdInfo"></span><button class="btn secondary small" id="rdUn" title="Put back the original image of EVERY merged word in this HTML">↺ Unmerge all</button><button class="btn secondary small" id="rdIgnL" title="Texts you chose to ignore in all HTML files">🚫 Ignored</button><button class="btn small" id="rdAll" title="Merge EVERY word that is also in the editor, using its first matching card. Only this HTML file changes.">⧉ Merge all</button><button class="btn secondary small" id="rdExport" title="Download this HTML with your merged images">⬇ Export HTML</button></div>
+    <div class="tp"><button class="btn small" id="rdBack">◀ Back</button><b id="rdTitle"></b><span class="vstatus" id="rdInfo"></span><button class="btn secondary small" id="rdUn" title="Put back the original image of EVERY merged word in this HTML">↺ Unmerge all</button><button class="btn secondary small" id="rdIgnL" title="Texts you chose to ignore in all HTML files">🚫 Ignored</button><button class="btn small" id="rdAll" title="Merge EVERY word that is also in the editor, using its first matching card. Only this HTML file changes.">⧉ Merge all</button><button class="btn secondary small" id="rdShare" title="Share this HTML with the matching images, pages, merges and your ignore list">📤 Share this HTML</button><button class="btn secondary small" id="rdExport" title="Download this HTML with your merged images">⬇ Export HTML</button></div>
     <div id="rdIgnP"></div>
     <div class="bd"><div id="rdText"></div>
       <div id="rdSide">
@@ -334,6 +334,13 @@
     <div id="mmBody"></div>
   </div>
   <button class="btn" id="rdRet">◀ Back to the HTML (Esc)</button>
+  <div id="shd" class="mdl"><div class="bx">
+    <b id="shT" style="font-size:16px">📤 Share this HTML</b>
+    <div class="vstatus" id="shInfo"></div>
+    <select id="shMode" style="min-height:40px"><option value="small">Small: words, images and merges</option><option value="sound">Small + the word sounds</option><option value="full">Complete original file (very large)</option></select>
+    <div class="vstatus">Always included: the editor pages and cards that match the words, your ignore list and your fit choice.</div>
+    <div class="row" style="justify-content:flex-end"><button class="btn secondary" id="shNo">Cancel</button><button class="btn" id="shGo">📤 Download shared copy</button></div>
+  </div></div>
   <div id="pdfd" class="mdl"><div class="bx">
     <b style="font-size:16px">📄 Export pages as PDF</b>
     <div class="vstatus" id="pdfInfo"></div>
@@ -2488,10 +2495,10 @@ function libDraw(){
     if(!idx.length){ box.innerHTML = '<div class="vstatus">No HTML files yet. Tap “Import HTML” and pick one or more files.</div>'; return; }
     idx.forEach(function(it){
       var r = document.createElement("div"); r.className = "lrow";
-      r.innerHTML = '<div class="nm"></div><button class="btn small" data-a="o">Open</button><button class="btn secondary small" data-a="x">⬇ Export</button><button class="btn secondary small" data-a="d">🗑</button>';
+      r.innerHTML = '<div class="nm"></div><button class="btn small" data-a="o">Open</button><button class="btn secondary small" data-a="s" title="Share this HTML with everything needed to see it the same way on another device">📤 Share</button><button class="btn secondary small" data-a="x">⬇ Export</button><button class="btn secondary small" data-a="d">🗑</button>';
       r.querySelector(".nm").innerHTML = ""; var t = document.createElement("span"); t.textContent = it.name; r.querySelector(".nm").appendChild(t);
       var sm = document.createElement("small"); sm.textContent = it.words + " words · " + it.mb + " MB"; r.querySelector(".nm").appendChild(sm);
-      r.onclick = function(e){ var a = e.target.getAttribute && e.target.getAttribute("data-a"); if(a === "o") rdOpen(it.id); else if(a === "x") rdExportId(it.id); else if(a === "d") libDelete(it); };
+      r.onclick = function(e){ var a = e.target.getAttribute && e.target.getAttribute("data-a"); if(a === "o") rdOpen(it.id); else if(a === "x") rdExportId(it.id); else if(a === "s") shareHtmlOpen(it.id); else if(a === "d") libDelete(it); };
       box.appendChild(r);
     });
   }, function(){ box.innerHTML = '<div class="vstatus">Could not open the library storage in this browser.</div>'; });
@@ -2582,8 +2589,8 @@ function edMap(){
   var m = {}; allCards().forEach(function(c){ keysOf(c.text).forEach(function(k){ (m[k] = m[k] || []).push(c); }); });
   return m;
 }
-function matchesOf(w){
-  var out = [], map = (curH && curH.map) || edMap();
+function matchesOf(w, mp){
+  var out = [], map = mp || (curH && curH.map) || edMap();
   keysOf(w.text).forEach(function(k){ if(ignSet[k]) return; (map[k] || []).forEach(function(c){ if(out.indexOf(c) < 0) out.push(c); }); });
   return out.filter(function(c){ return c.image; }).concat(out.filter(function(c){ return !c.image; }));       /* cards with an image first, text-only cards after */
 }
@@ -3012,7 +3019,7 @@ function snapMark(id){ var d = []; try{ d = JSON.parse(localStorage.getItem("str
 function shareBoot(d, next){                       /* a shared copy opens: load what it carries (once) */
   var S = (typeof SHARED_SNAPSHOT !== "undefined") ? SHARED_SNAPSHOT : null, done = [];
   try{ done = JSON.parse(localStorage.getItem("strokes_snap_applied") || "[]"); }catch(e){}
-  if(!S || !S.state || done.indexOf(S.id) > -1){ next(d); return; }
+  if(!S || S.kind === "html" || !S.state || done.indexOf(S.id) > -1){ next(d); return; }
   var np = (S.state.sources || []).length, nh = ((S.lib && S.lib.idx) || []).length, has = d && d.sources && d.sources.length;
   var ok = !has || confirm("This is a shared copy with " + np + " page" + (np === 1 ? "" : "s") + " and " + nh + " HTML file" + (nh === 1 ? "" : "s") + ".\n\nLoad it on this device? It replaces the pages and HTML files that are already here.");
   snapMark(S.id); if(!ok){ next(d); return; }
@@ -3028,6 +3035,7 @@ $("restoreFile").addEventListener("change", function(){
       if(/^\s*\{/.test(tx.slice(0, 20))) snap = JSON.parse(tx);
       else { var a = tx.indexOf("/*SNAP-START*/"), k = "var SHARED_SNAPSHOT = ", i = tx.indexOf(k, a); if(a > -1 && i > -1){ var e = tx.indexOf(";/*SNAP-END*/", i); snap = JSON.parse(tx.slice(i + k.length, e)); } }
     }catch(err){ snap = null; }
+    if(snap && snap.kind === "html"){ addHtmlShare(snap).catch(function(){ toast("Could not add it."); }); return; }
     if(!snap || !snap.state){ toast("This file has no shared data in it."); return; }
     var np = (snap.state.sources || []).length, nh = ((snap.lib && snap.lib.idx) || []).length;
     if(!confirm("Load this shared copy? (" + np + " page" + (np === 1 ? "" : "s") + ", " + nh + " HTML file" + (nh === 1 ? "" : "s") + ")\n\nIt REPLACES the pages, words and HTML files in this editor.")) return;
@@ -3039,9 +3047,90 @@ $("restoreFile").addEventListener("change", function(){
   });
 });
 
+/* ===== share ONE imported HTML with everything needed to see it the same way elsewhere (small file) ===== */
+var shCtx = null;
+function mbs(n){ return (n / 1048576).toFixed(1) + " MB"; }
+function shareHtmlOpen(id){
+  toast("Preparing…");
+  Promise.all([lget("f:" + id), lget("e:" + id)]).then(function(r){
+    var rec = r[0], f = rec && findState(rec.html); if(!f){ toast("Could not read that HTML."); return; }
+    var map = edMap(), pages = {}, cards = 0, matched = 0, imgB = 0, sndB = 0;
+    f.st.words.forEach(function(w){ imgB += (w.image || "").length; sndB += (w.audio || "").length; var ms = matchesOf(w, map); if(ms.length) matched++; ms.forEach(function(c){ var loc = rdLocate(c); if(loc.sr) pages[loc.sr.id] = 1; }); });
+    var pb = 0; Object.keys(pages).forEach(function(pid){ pb += (srcById(pid).url || "").length; cards += listOf(pid).length; });
+    shCtx = { id: id, rec: rec, edits: r[1] || {}, f: f, map: map, pages: Object.keys(pages) };
+    $("shT").textContent = "📤 Share “" + rec.name + "”";
+    $("shInfo").textContent = matched + " of " + f.st.words.length + " words match the editor, on " + shCtx.pages.length + " page" + (shCtx.pages.length === 1 ? "" : "s") + " (" + cards + " cards). Pages about " + mbs(pb) + ", word images " + mbs(imgB) + ", sounds " + mbs(sndB) + ", complete file " + mbs(rec.html.length) + ".";
+    $("shd").classList.add("on");
+  });
+}
+function jpegPage(url){
+  if(/^data:image\/jpeg/.test(url)) return Promise.resolve(url);
+  return loadImage(url).then(function(im){ var c = document.createElement("canvas"); c.width = im.naturalWidth; c.height = im.naturalHeight; var x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0); return c.toDataURL("image/jpeg", 0.85); });
+}
+function buildHtmlShare(mode){
+  var C = shCtx, st = C.f.st, name = C.rec.name, html;
+  if(mode === "full") html = C.rec.html;
+  else {
+    var st2 = Object.assign({}, st, { words: st.words.map(function(w){ return mode === "sound" ? w : Object.assign({}, w, { audio: null }); }) });
+    html = '<!DOCTYPE html>\n<html><head><meta charset="utf-8"><title>' + name.replace(/[<>&]/g, "") + '</title></head><body><p>Words and images for the Strokes Editor / Steno Drill.</p><script>\nvar EMBEDDED_STATE = ' + JSON.stringify(st2).replace(/</g, "\\u003c") + ';\n<\/script></body></html>';
+  }
+  var pages = [], lists = {};
+  return C.pages.reduce(function(ch, pid){ return ch.then(function(){ var sr = srcById(pid); return jpegPage(sr.url).then(function(u){
+    pages.push({ id: pid, name: sr.name, url: u });
+    lists[pid] = listOf(pid).filter(function(c){ return (c.text || "").trim() || c.image; }).map(function(c){ return { text: c.text || "", image: c.image || null, rect: c.rect || null }; });
+  }); }); }, Promise.resolve()).then(function(){
+    return { app: "strokes-share", kind: "html", v: 1, id: uid() + Date.now().toString(36), made: new Date().toISOString(), file: { name: name, html: html }, edits: C.edits, words: st.words.length,
+      pages: pages, lists: lists, ignore: Object.keys(ignSet), fix: fixMode, wheel: !!wheelScroll };
+  });
+}
+$("shNo").addEventListener("click", function(){ $("shd").classList.remove("on"); });
+$("shGo").addEventListener("click", function(){
+  var mode = $("shMode").value; $("shd").classList.remove("on"); toast("Building the shared copy…");
+  buildHtmlShare(mode).then(function(snap){
+    var json = JSON.stringify(snap).replace(/</g, "\\u003c"), base = shCtx.rec.name.replace(/\.html?$/i, ""), mb = mbs(json.length);
+    return fetch(location.href.split("#")[0].split("?")[0], { cache: "no-store" }).then(function(r){ if(!r.ok) throw 0; return r.text(); }).then(function(src){
+      var a = src.indexOf("/*SNAP-START*/"), b = src.indexOf("/*SNAP-END*/"); if(a < 0 || b < a) throw 0;
+      dlBlob(new Blob([src.slice(0, a), "/*SNAP-START*/var SHARED_SNAPSHOT = ", json, ";", src.slice(b)], { type: "text/html" }), base + " shared copy.html");
+      toast("Shared copy saved (" + mb + "). Open it on any phone or laptop: it opens this HTML the same way.");
+    }).catch(function(){
+      dlBlob(new Blob([json], { type: "application/json" }), base + " share.json");
+      toast("Saved as a share file (" + mb + "). On the other device open the editor and tap “Restore shared copy”.");
+    });
+  }, function(){ toast("Could not build the shared copy."); });
+});
+$("rdShare").addEventListener("click", function(){ if(curH) shareHtmlOpen(curH.id); });
+/* receiving side: ADD the shared HTML, its pages and cards, the ignore list and fit choice (nothing on this device is replaced) */
+function addHtmlShare(S){
+  return lget("idx").then(function(idx){
+    idx = idx || []; var ex = idx.filter(function(x){ return x.shareId === S.id; })[0];
+    if(ex){ libOpen(); rdOpen(ex.id); toast("This shared copy is already on this device. Opened it."); return; }
+    var lid = "h" + uid();
+    return lput("f:" + lid, { name: S.file.name, html: S.file.html }).then(function(){ return lput("e:" + lid, S.edits || {}); }).then(function(){
+      idx.push({ id: lid, name: S.file.name, words: S.words || 0, mb: Math.round(S.file.html.length / 104857.6) / 10, shareId: S.id }); return lput("idx", idx);
+    }).then(function(){
+      var wasPh = !!(srcById(state.srcId) && srcById(state.srcId).placeholder), map = {}, first = null;
+      (S.pages || []).forEach(function(pg){ var nid = "s" + uid(); map[pg.id] = nid; if(!first) first = nid; state.sources.push({ id: nid, name: pg.name, url: pg.url, zoom: 1 }); });
+      (S.pages || []).forEach(function(pg){
+        var l = ((S.lists || {})[pg.id] || []).map(function(c){ return { id: uid(), text: c.text || "", image: c.image || null, rect: c.rect || null, src: map[pg.id] }; });
+        if(l.length) state.lists[map[pg.id]] = l;
+      });
+      dropPlaceholder();
+      if(wasPh){ var l0 = state.lists[state.srcId]; if(l0){ state.cards = l0; delete state.lists[state.srcId]; state.sel = state.cards[0].id; history = []; } }
+      (S.ignore || []).forEach(function(k){ ignSet[k] = 1; }); ignSave();
+      if(FIXES[S.fix]){ fixMode = S.fix; try{ localStorage.setItem("strokes_fixmode", fixMode); }catch(e){} $("rdFm").value = $("mmFm").value = fixMode; }
+      if(typeof S.wheel === "boolean"){ wheelScroll = S.wheel; try{ localStorage.setItem("strokes_wheel", wheelScroll ? "1" : "0"); }catch(e){} syncWheelBtns(); }
+      refreshSrcSel(); save(); renderList(); drawBoxes(); updateStatus();
+      if(wasPh && srcById(state.srcId) && !srcById(state.srcId).placeholder) showSource(state.srcId, function(){ applyZoom(fitZoom()); stage.scrollTo(padX, padY); });
+      rdIgnDraw(); libOpen(); rdOpen(lid);
+      toast("Added “" + S.file.name + "” with " + (S.pages || []).length + " editor page" + ((S.pages || []).length === 1 ? "" : "s") + " and your ignore list.");
+    });
+  });
+}
+function shareAfter(){ var S = (typeof SHARED_SNAPSHOT !== "undefined") ? SHARED_SNAPSHOT : null; if(S && S.kind === "html") addHtmlShare(S).catch(function(){ toast("Could not add the shared HTML on this device."); }); }
+
 if(APP){
   try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(e){}
-  idbOpen(function(){ idbGet(function(d){ shareBoot(d, function(d2){ PRE = d2; start(); }); }); });
+  idbOpen(function(){ idbGet(function(d){ shareBoot(d, function(d2){ PRE = d2; start(); shareAfter(); }); }); });
 } else { start(); }
 })();
 </script>
