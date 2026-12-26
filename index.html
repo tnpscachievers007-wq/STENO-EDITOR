@@ -134,7 +134,8 @@
   #rdSide .ib{min-height:90px;display:flex;align-items:center;justify-content:center;background:#fff;border:1px solid var(--border-strong);border-radius:8px;padding:6px;color:#888;font-size:13px;text-align:center;}
   #rdSide .ib.green{border:4px solid #16a34a;}
   #rdSide .ib img{max-width:100%;max-height:34vh;}
-  #rdSide .ac{display:flex;gap:8px;flex-wrap:wrap;}
+  #rdSide .ac{display:flex;gap:8px;flex-wrap:wrap;position:sticky;top:0;z-index:3;background:var(--surface-alt);padding-bottom:6px;}
+  #rdPv{scrollbar-width:none;} #rdPv::-webkit-scrollbar{display:none;}
   #rdBig{display:none;align-items:center;gap:10px;flex-wrap:wrap;background:rgba(251,146,60,.16);border:1px solid #fb923c;border-radius:10px;padding:6px 12px;}
   #rdBig .n{font-size:46px;font-weight:800;color:#c2410c;line-height:1;} #rdBig .t{font-size:16px;font-weight:700;flex:1;}
   #rdZ{width:62px;min-height:34px;}
@@ -300,19 +301,18 @@
     <div id="rdIgnP"></div>
     <div class="bd"><div id="rdText"></div>
       <div id="rdSide">
+        <div class="ac"><button class="btn" id="rdMerge" title="Join the HTML image (left) and the editor card you are looking at (right, green border). Only this HTML file changes.">⧉ Merge</button><button class="btn secondary" id="rdRestore">↺ Restore original image</button><button class="btn secondary" id="rdIgn" title="Never match this text in ANY HTML file">🚫 Ignore this text</button></div>
         <div><div class="lbl">Image in the HTML <span id="rdTag"></span></div><div class="ib" id="rdHi">Tap a word on the left.</div></div>
         <div class="edblk"><div id="rdBig"><span class="n">0</span><span class="t">matches found in the editor</span><button class="btn small" id="rdSee" title="See all of them in full screen (Esc to leave)">⛶ See all</button></div>
           <div class="lbl">Image in the editor <span id="rdWhere"></span></div>
           <div class="lbl"><button class="btn secondary small" id="rdBf" title="The image before this one">⏮ Before</button><button class="btn secondary small" id="rdAf" title="The image after this one">After ⏭</button>
             <button class="btn secondary small" id="rdMp" title="Another card with the same text">‹</button><span id="rdMn"></span><button class="btn secondary small" id="rdMx" title="Another card with the same text">›</button>
             <button class="btn secondary small" id="rdFit" title="Show the whole page">Page</button><button class="btn secondary small" id="rdFoc" title="Go to the card at your fixed zoom">Card</button>
-            <select id="rdFm" title="How every image is fitted when you click a word"><option value="h">Fit ↔ horizontally</option><option value="v">Fit ↕ vertically</option></select>
-            <input type="number" id="rdZ" min="5" max="2000" step="5" title="Zoom % of that fit. Type a number and press Enter: it is used for EVERY image">%<button class="btn secondary small" id="rdZfix" title="Use the zoom you see now for every image">📌 Fix</button>
-            <button class="btn secondary small" id="rdWheel" title="ON: the wheel scrolls up / down and Ctrl + wheel zooms. OFF: the wheel zooms.">↕ Wheel scroll</button>
+            <select id="rdFm" title="Every image: horizontally = its left and right edges touch the view, vertically = its top and bottom edges touch the view"><option value="h">Fit ↔ horizontally</option><option value="v">Fit ↕ vertically</option></select>
+                        <button class="btn secondary small" id="rdWheel" title="ON: the wheel scrolls up / down and Ctrl + wheel zooms. OFF: the wheel zooms.">↕ Wheel scroll</button>
             <button class="btn secondary small" id="rdEd" title="Open this page in the main editor to cut / edit it (Esc comes back here)">✎ Edit page</button></div>
           <div id="rdPv"><div id="rdPw"><img id="rdPi" alt=""><div id="rdHl"></div></div><div id="rdPmsg"></div></div>
           <div class="vstatus">Wheel zooms or scrolls (↕ button) · Ctrl + wheel does the other · drag = move · ← → = next word · Ctrl + ← → = next image of this word</div></div>
-        <div class="ac"><button class="btn" id="rdMerge" title="Join the HTML image (left) and the editor card you are looking at (right, green border). Only this HTML file changes.">⧉ Merge</button><button class="btn secondary" id="rdRestore">↺ Restore original image</button><button class="btn secondary" id="rdIgn" title="Never match this text in ANY HTML file">🚫 Ignore this text</button></div>
       </div>
     </div>
   </div>
@@ -320,8 +320,7 @@
     <div class="tp"><button class="btn small" id="mmClose">✕ Close (Esc)</button><b id="mmTitle"></b>
       <button class="btn secondary small" id="mmPv">‹</button><span class="vstatus" id="mmN"></span><button class="btn secondary small" id="mmNx">›</button>
       <button class="btn secondary small" id="mmMode">▶ One by one</button>
-      <select id="mmFm" title="How every image is fitted"><option value="h">Fit ↔ horizontally</option><option value="v">Fit ↕ vertically</option></select><input type="number" id="mmZ" min="5" max="2000" step="5" style="width:64px;min-height:34px" title="Zoom % of that fit (used for every image)">%
-      <button class="btn secondary small" id="mmWheel" title="ON: the wheel scrolls up / down and Ctrl + wheel zooms. OFF: the wheel zooms.">↕ Wheel scroll</button></div>
+      <select id="mmFm" title="How every image is fitted"><option value="h">Fit ↔ horizontally</option><option value="v">Fit ↕ vertically</option></select><button class="btn secondary small" id="mmWheel" title="ON: the wheel scrolls up / down and Ctrl + wheel zooms. OFF: the wheel zooms.">↕ Wheel scroll</button></div>
     <div id="mmBody"></div>
   </div>
   <button class="btn" id="rdRet">◀ Back to the HTML (Esc)</button>
@@ -2525,18 +2524,15 @@ $("libFile").addEventListener("change", function(){
 var ignSet = {}; try{ JSON.parse(localStorage.getItem("strokes_ignore") || "[]").forEach(function(k){ ignSet[k] = 1; }); }catch(e){}
 function ignSave(){ try{ localStorage.setItem("strokes_ignore", JSON.stringify(Object.keys(ignSet))); }catch(e){} }
 /* fixed view for every image: fit the highlighted card horizontally or vertically in the viewer, then zoom by a percentage of that fit */
-var fixMode = "h", fixPct = 60;
-try{ fixMode = localStorage.getItem("strokes_fixmode") === "v" ? "v" : "h"; fixPct = Math.max(5, Math.min(2000, parseFloat(localStorage.getItem("strokes_fixpct")) || 60)); }catch(e){}
-function fitBase(rect, w, h){ return fixMode === "h" ? w / Math.max(1, rect[2] - rect[0]) : h / Math.max(1, rect[3] - rect[1]); }
-function fixKFor(rect, w, h){ return Math.max(0.01, Math.min(30, fitBase(rect, w, h) * fixPct / 100)); }
-function fixLabel(){ return (fixMode === "h" ? "fit ↔ horizontally" : "fit ↕ vertically") + " · " + fixPct + "%"; }
-function setFix(mode, pct, quiet){
-  fixMode = mode === "v" ? "v" : "h"; if(pct >= 5) fixPct = Math.min(2000, Math.round(pct));
-  try{ localStorage.setItem("strokes_fixmode", fixMode); localStorage.setItem("strokes_fixpct", String(fixPct)); }catch(e){}
-  $("rdFm").value = $("mmFm").value = fixMode; $("mmZ").value = fixPct;
+var fixMode = "h"; try{ fixMode = localStorage.getItem("strokes_fixmode") === "v" ? "v" : "h"; }catch(e){}
+function fixKFor(rect, w, h){ return Math.max(0.01, Math.min(30, fixMode === "h" ? w / Math.max(1, rect[2] - rect[0]) : h / Math.max(1, rect[3] - rect[1]))); }   /* the card's two edges touch the two edges of the view */
+function fixLabel(){ return fixMode === "h" ? "fit ↔ horizontally" : "fit ↕ vertically"; }
+function setFix(mode){
+  fixMode = mode === "v" ? "v" : "h"; try{ localStorage.setItem("strokes_fixmode", fixMode); }catch(e){}
+  $("rdFm").value = $("mmFm").value = fixMode;
   if(rdEl.classList.contains("on") && curH && curH.view) rdView("fixed");
   if(mmEl.classList.contains("on")) mmDraw();
-  if(!quiet) toast("Every image now opens: " + fixLabel() + ".");
+  toast("Every image now opens " + fixLabel() + ": left and right edges touch the view." .replace("left and right", fixMode === "h" ? "left and right" : "top and bottom"));
 }
 /* the wheel option (same switch as on the main page): ON = wheel scrolls up / down and Ctrl + wheel zooms. OFF = wheel zooms and Ctrl + wheel scrolls */
 function syncWheelBtns(){ ["wheelBtn", "rdWheel", "mmWheel"].forEach(function(id){ var b = $(id); if(b) b.classList.toggle("on", wheelScroll); }); }
@@ -2610,7 +2606,7 @@ function rdSide(){
   if(!w){ $("rdBig").style.display = "none"; hi.className = "ib msg"; hi.textContent = "Tap a word on the left."; $("rdMn").textContent = ""; $("rdTag").textContent = ""; curH.view = null; rdPaint(true); return; }
   hi.className = "ib"; var im = document.createElement("img"), selNow = curH.sel; hi.appendChild(im);
   im.onload = function(){ var k = Math.max(1, Math.min(4, 80 / (im.naturalHeight || 80))); im.style.height = Math.round(im.naturalHeight * k) + "px"; };
-  if(curH.edits[w.id]) im.src = curH.edits[w.id]; else { im.src = w.image; trimImg(w.image, "w" + w.id).then(function(u){ if(curH && curH.sel === selNow) im.src = u; }); }
+  im.src = curH.edits[w.id] || w.image;
   $("rdTag").textContent = curH.edits[w.id] ? "(merged)" : "";
   var ms = rdMatches(); curH.ci = Math.max(0, Math.min(curH.ci, ms.length - 1));
   if(ms.length > 1){ $("rdBig").style.display = "flex"; $("rdBig").querySelector(".n").textContent = ms.length; } else $("rdBig").style.display = "none";
@@ -2638,7 +2634,7 @@ function rdView(mode){
   var pv = $("rdPv"), pi = $("rdPi"), hl = $("rdHl"), cw = pv.clientWidth - 8, ch = pv.clientHeight - 8;
   var fitK = Math.min(cw / pvW, ch / pvH);
   if(mode === "page") pvk = fitK;
-  else if((mode === "card" || mode === "fixed") && pvRect) pvk = fixKFor(pvRect, cw, ch);
+  else if((mode === "card" || mode === "fixed") && pvRect) pvk = fixKFor(pvRect, pv.clientWidth, pv.clientHeight);
   else if(mode === "fixed") pvk = fitK;
   rdApply();
   if((mode === "card" || mode === "fixed") && pvRect){
@@ -2647,7 +2643,7 @@ function rdView(mode){
   } else { pv.scrollLeft = 0; pv.scrollTop = 0; }
 }
 function rdApply(){
-  var pi = $("rdPi"), hl = $("rdHl"); var pv0 = $("rdPv"); $("rdZ").value = pvRect ? Math.round(pvk / fitBase(pvRect, pv0.clientWidth - 8, pv0.clientHeight - 8) * 100) : Math.round(pvk * 100); pi.style.width = Math.round(pvW * pvk) + "px"; pi.style.height = Math.round(pvH * pvk) + "px";
+  var pi = $("rdPi"), hl = $("rdHl");  pi.style.width = Math.round(pvW * pvk) + "px"; pi.style.height = Math.round(pvH * pvk) + "px";
   if(pvRect){ hl.style.display = "block"; hl.style.left = pvRect[0] * pvk + "px"; hl.style.top = pvRect[1] * pvk + "px"; hl.style.width = (pvRect[2] - pvRect[0]) * pvk + "px"; hl.style.height = (pvRect[3] - pvRect[1]) * pvk + "px"; }
   else hl.style.display = "none";
 }
@@ -2661,13 +2657,10 @@ $("rdPv").addEventListener("wheel", function(e){
 }, { passive: false });
 $("rdFit").onclick = function(){ if(curH && curH.view) rdView("page"); };
 $("rdFoc").onclick = function(){ if(curH && curH.view) rdView("fixed"); };
-$("rdZ").addEventListener("change", function(){ var v = parseFloat(this.value); if(!(v >= 5)){ rdApply(); return; } setFix($("rdFm").value, v); });
-$("rdFm").addEventListener("change", function(){ setFix(this.value, fixPct); });
-$("rdZfix").onclick = function(){ var v = parseFloat($("rdZ").value); if(v >= 5) setFix($("rdFm").value, v); };
+$("rdFm").addEventListener("change", function(){ setFix(this.value); });
+$("mmFm").addEventListener("change", function(){ setFix(this.value); });
 $("rdWheel").onclick = flipWheel; $("mmWheel").onclick = flipWheel; $("wheelBtn").addEventListener("click", syncWheelBtns); syncWheelBtns();
-$("mmZ").addEventListener("change", function(){ var v = parseFloat(this.value); if(v >= 5) setFix($("mmFm").value, v); });
-$("mmFm").addEventListener("change", function(){ setFix(this.value, fixPct); });
-$("rdFm").value = $("mmFm").value = fixMode; $("mmZ").value = fixPct;
+$("rdFm").value = $("mmFm").value = fixMode;
 function rdStep(d){                                 /* the image before / after this one (cards without an image are skipped) */
   var l = curH && curH.loc; if(!l) return; var j = l.i + d; while(j >= 0 && j < l.l.length && !l.l[j].image) j += d;
   if(j >= 0 && j < l.l.length){ curH.view = l.l[j]; rdPaint(true); }
@@ -2682,16 +2675,15 @@ $("rdAf").onclick = function(){ rdStep(1); };
 })();
 $("rdMp").onclick = function(){ var n = rdMatches().length; curH.ci = (curH.ci - 1 + n) % n; rdSide(); };
 $("rdMx").onclick = function(){ var n = rdMatches().length; curH.ci = (curH.ci + 1) % n; rdSide(); };
-function mergeCanvas(wUrl, wKey, cUrl, cKey){      /* HTML image on the left, editor image on the right (green edge), same height, no empty space */
-  return Promise.all([trimImg(wUrl, wKey).then(loadImage), trimImg(cUrl, cKey).then(loadImage)]).then(function(ims){
-    var a = ims[0], b = ims[1], T = Math.max(8, Math.min(a.naturalHeight, b.naturalHeight));                       /* the bigger one is resized down to the smaller one's height */
-    var aW = Math.max(1, Math.round(a.naturalWidth * T / a.naturalHeight)), bW = Math.max(1, Math.round(b.naturalWidth * T / b.naturalHeight));
-    var cv = document.createElement("canvas"); cv.width = aW + bW; cv.height = T;
+function mergeCanvas(wUrl, wKey, cUrl, cKey){      /* HTML image left, editor image right (green frame). Nothing is trimmed or covered: the bigger one is only resized, proportionally, until both heights match */
+  return Promise.all([loadImage(wUrl), loadImage(cUrl)]).then(function(ims){
+    var a = ims[0], b = ims[1], H = Math.max(8, Math.min(a.naturalHeight, b.naturalHeight)), bw = Math.max(2, Math.round(H * 0.04));
+    var aW = Math.max(1, Math.round(a.naturalWidth * H / a.naturalHeight)), bH = Math.max(4, H - 2 * bw), bW = Math.max(1, Math.round(b.naturalWidth * bH / b.naturalHeight));
+    var cv = document.createElement("canvas"); cv.width = aW + bW + 2 * bw; cv.height = H;
     var x = cv.getContext("2d"); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high";
-    x.fillStyle = "#fff"; x.fillRect(0, 0, cv.width, T);
-    x.drawImage(a, 0, 0, aW, T); x.drawImage(b, aW, 0, bW, T);
-    var bw = Math.max(2, Math.round(T * 0.05)); x.fillStyle = "#16a34a";                                            /* green edge drawn ON the editor image, so nothing is added */
-    x.fillRect(aW, 0, bW, bw); x.fillRect(aW, T - bw, bW, bw); x.fillRect(aW, 0, bw, T); x.fillRect(aW + bW - bw, 0, bw, T);
+    x.fillStyle = "#fff"; x.fillRect(0, 0, aW, H); x.drawImage(a, 0, 0, aW, H);
+    x.fillStyle = "#16a34a"; x.fillRect(aW, 0, bW + 2 * bw, H);                          /* the green frame sits AROUND the editor image */
+    x.fillStyle = "#fff"; x.fillRect(aW + bw, bw, bW, bH); x.drawImage(b, aW + bw, bw, bW, bH);
     return cv.toDataURL("image/png");
   });
 }
