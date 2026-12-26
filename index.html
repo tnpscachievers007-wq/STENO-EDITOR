@@ -420,6 +420,9 @@
         <button class="btn secondary small" id="pgMgr" title="Full-screen page editor: go through the pages, crop, delete, reorder">✂ Edit pages</button>
         <button class="btn secondary small" id="pdfBtn" title="Export the pages (as cropped now) to a PDF. You choose from which page to which page.">📄 Export PDF</button>
         <button class="btn secondary small" id="iwBtn" title="Import words: see the page on the right, paste the text, move between pages">📝 Import words</button>
+        <button class="btn small" id="shareBtn" title="Download EVERYTHING as one shareable copy: pages, cuttings, words, HTML files, merges and settings. Open it on any phone or laptop.">📦 Share everything</button>
+        <button class="btn secondary small" id="restoreBtn" title="Load a shared copy (or backup file) into this editor">📥 Restore shared copy</button>
+        <input type="file" id="restoreFile" accept=".html,.htm,.json,application/json,text/html" style="display:none">
         <select id="srcSel" title="Source image"></select>
         <button class="btn secondary small" id="zOut" title="Zoom out">−</button>
         <button class="btn secondary small" id="zIn" title="Zoom in">+</button>
@@ -475,6 +478,8 @@
 "use strict";
 var BUILD = "app";
 var KEY = "strokeCardsEditor::" + BUILD;
+/*SNAP-START*/var SHARED_SNAPSHOT = null;/*SNAP-END*/
+(function(){ try{ var S = SHARED_SNAPSHOT; if(S && S.ls && !localStorage.getItem("strokesEditorSettings")){ Object.keys(S.ls).forEach(function(k){ localStorage.setItem(k, S.ls[k]); }); } }catch(e){} })();   /* a shared copy on a fresh device: take over the settings */
 /* ---- all the settings are remembered on this device (separate from the cards, so a new project or a new version keeps them) ---- */
 var UIKEY = "strokesEditorSettings", uiReady = false, UI0 = null;
 try{ UI0 = JSON.parse(localStorage.getItem(UIKEY) || "null"); }catch(e){ UI0 = null; }
@@ -2963,9 +2968,80 @@ document.addEventListener("keydown", function(e){
   if(e.key === "Escape"){ iwEl.classList.remove("on"); } else if(e.key === "ArrowRight"){ e.preventDefault(); iwStep(1); } else if(e.key === "ArrowLeft"){ e.preventDefault(); iwStep(-1); }
 });
 
+/* ===== share everything: one file with the pages, cuttings, words, HTML library, merges and settings ===== */
+function lsDump(){ var o = {}; try{ for(var i = 0; i < localStorage.length; i++){ var k = localStorage.key(i); if(k && k.indexOf("strokes") === 0 && k !== "strokes_snap_applied") o[k] = localStorage.getItem(k); } }catch(e){} return o; }
+function snapRead(){
+  save(); clearTimeout(idbTimer); idbWrite();
+  return new Promise(function(res){ idbGet(res); }).then(function(st){
+    return lget("idx").then(function(idx){
+      idx = idx || []; var files = {}, edits = {};
+      return idx.reduce(function(ch, it){ return ch.then(function(){ return Promise.all([lget("f:" + it.id), lget("e:" + it.id)]).then(function(r){ files[it.id] = r[0]; edits[it.id] = r[1] || {}; }); }); }, Promise.resolve())
+        .then(function(){ return { app: "strokes-share", v: 1, id: uid() + Date.now().toString(36), made: new Date().toISOString(), state: st, lib: { idx: idx, files: files, edits: edits }, ls: lsDump() }; });
+    });
+  });
+}
+function dlBlob(blob, name){ var a = document.createElement("a"), u = URL.createObjectURL(blob); a.href = u; a.download = name; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(u); a.remove(); }, 8000); }
+$("shareBtn").addEventListener("click", function(){
+  toast("Collecting everything…");
+  snapRead().then(function(snap){
+    if(!snap.state || !(snap.state.sources || []).length){ toast("There is nothing to share yet."); return; }
+    var json = JSON.stringify(snap).replace(/</g, "\\u003c"), stamp = new Date().toISOString().slice(0, 10), mb = Math.round(json.length / 1048576);
+    var np = snap.state.sources.length, nh = snap.lib.idx.length;
+    return fetch(location.href.split("#")[0].split("?")[0], { cache: "no-store" }).then(function(r){ if(!r.ok) throw 0; return r.text(); }).then(function(src){
+      var a = src.indexOf("/*SNAP-START*/"), b = src.indexOf("/*SNAP-END*/"); if(a < 0 || b < a) throw 0;
+      dlBlob(new Blob([src.slice(0, a), "/*SNAP-START*/var SHARED_SNAPSHOT = ", json, ";", src.slice(b)], { type: "text/html" }), "Strokes shared copy " + stamp + ".html");
+      toast("Shared copy saved (" + mb + " MB): " + np + " page" + (np > 1 ? "s" : "") + ", " + nh + " HTML file" + (nh === 1 ? "" : "s") + ". Open it on any phone or laptop.");
+    }).catch(function(){
+      dlBlob(new Blob([json], { type: "application/json" }), "Strokes backup " + stamp + ".json");
+      toast("Saved as a backup file (" + mb + " MB). On the other device open the editor and tap “Restore shared copy”.");
+    });
+  });
+});
+function applySnapshot(snap, withLs){
+  return new Promise(function(res, rej){
+    if(!idbDb){ rej(new Error("no storage")); return; }
+    var tx = idbDb.transaction("kv", "readwrite"); tx.objectStore("kv").put(snap.state, "state"); tx.oncomplete = res; tx.onerror = tx.onabort = function(){ rej(tx.error); };
+  }).then(ldbOpen).then(function(db){ return new Promise(function(res, rej){
+    var tx = db.transaction("kv", "readwrite"), st = tx.objectStore("kv"), L = snap.lib || { idx: [], files: {}, edits: {} };
+    st.clear(); st.put(L.idx || [], "idx");
+    (L.idx || []).forEach(function(it){ if(L.files && L.files[it.id]) st.put(L.files[it.id], "f:" + it.id); st.put((L.edits && L.edits[it.id]) || {}, "e:" + it.id); });
+    tx.oncomplete = res; tx.onerror = tx.onabort = function(){ rej(tx.error); };
+  }); }).then(function(){ if(withLs) Object.keys(snap.ls || {}).forEach(function(k){ try{ localStorage.setItem(k, snap.ls[k]); }catch(e){} }); });
+}
+function snapMark(id){ var d = []; try{ d = JSON.parse(localStorage.getItem("strokes_snap_applied") || "[]"); }catch(e){} if(d.indexOf(id) < 0) d.push(id); try{ localStorage.setItem("strokes_snap_applied", JSON.stringify(d.slice(-20))); }catch(e){} }
+function shareBoot(d, next){                       /* a shared copy opens: load what it carries (once) */
+  var S = (typeof SHARED_SNAPSHOT !== "undefined") ? SHARED_SNAPSHOT : null, done = [];
+  try{ done = JSON.parse(localStorage.getItem("strokes_snap_applied") || "[]"); }catch(e){}
+  if(!S || !S.state || done.indexOf(S.id) > -1){ next(d); return; }
+  var np = (S.state.sources || []).length, nh = ((S.lib && S.lib.idx) || []).length, has = d && d.sources && d.sources.length;
+  var ok = !has || confirm("This is a shared copy with " + np + " page" + (np === 1 ? "" : "s") + " and " + nh + " HTML file" + (nh === 1 ? "" : "s") + ".\n\nLoad it on this device? It replaces the pages and HTML files that are already here.");
+  snapMark(S.id); if(!ok){ next(d); return; }
+  toast("Loading the shared copy…");
+  applySnapshot(S, false).then(function(){ idbGet(next); }, function(){ toast("Could not load the shared copy on this device."); next(d); });
+}
+$("restoreBtn").addEventListener("click", function(){ $("restoreFile").click(); });
+$("restoreFile").addEventListener("change", function(){
+  var f = this.files && this.files[0]; this.value = ""; if(!f) return; toast("Reading " + f.name + "…");
+  readFileText(f).then(function(tx){
+    var snap = null;
+    try{
+      if(/^\s*\{/.test(tx.slice(0, 20))) snap = JSON.parse(tx);
+      else { var a = tx.indexOf("/*SNAP-START*/"), k = "var SHARED_SNAPSHOT = ", i = tx.indexOf(k, a); if(a > -1 && i > -1){ var e = tx.indexOf(";/*SNAP-END*/", i); snap = JSON.parse(tx.slice(i + k.length, e)); } }
+    }catch(err){ snap = null; }
+    if(!snap || !snap.state){ toast("This file has no shared data in it."); return; }
+    var np = (snap.state.sources || []).length, nh = ((snap.lib && snap.lib.idx) || []).length;
+    if(!confirm("Load this shared copy? (" + np + " page" + (np === 1 ? "" : "s") + ", " + nh + " HTML file" + (nh === 1 ? "" : "s") + ")\n\nIt REPLACES the pages, words and HTML files in this editor.")) return;
+    applySnapshot(snap, true).then(function(){
+      snapMark(snap.id); try{ if(typeof SHARED_SNAPSHOT !== "undefined" && SHARED_SNAPSHOT && SHARED_SNAPSHOT.id) snapMark(SHARED_SNAPSHOT.id); }catch(e){}
+      clearTimeout(idbTimer); idbDb = null;                                  /* so the old screen cannot write over what was just loaded */
+      toast("Loaded. Reloading…"); setTimeout(function(){ location.reload(); }, 700);
+    }, function(){ toast("Could not load it in this browser."); });
+  });
+});
+
 if(APP){
   try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(e){}
-  idbOpen(function(){ idbGet(function(d){ PRE = d; start(); }); });
+  idbOpen(function(){ idbGet(function(d){ shareBoot(d, function(d2){ PRE = d2; start(); }); }); });
 } else { start(); }
 })();
 </script>
