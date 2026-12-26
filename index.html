@@ -135,6 +135,19 @@
   #rdSide .ib.green{border:4px solid #16a34a;}
   #rdSide .ib img{max-width:100%;max-height:34vh;}
   #rdSide .ac{display:flex;gap:8px;flex-wrap:wrap;}
+  #rdBig{display:none;align-items:center;gap:10px;flex-wrap:wrap;background:rgba(251,146,60,.16);border:1px solid #fb923c;border-radius:10px;padding:6px 12px;}
+  #rdBig .n{font-size:46px;font-weight:800;color:#c2410c;line-height:1;} #rdBig .t{font-size:16px;font-weight:700;flex:1;}
+  #rdZ{width:62px;min-height:34px;}
+  #mm{z-index:340;} #mmBody{flex:1;overflow:auto;padding:10px;display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:12px;align-content:start;}
+  #mmBody.one{display:flex;} #mmTitle .n{font-size:34px;font-weight:800;color:#c2410c;margin-right:6px;vertical-align:middle;}
+  .mt{border:3px solid #16a34a;border-radius:10px;display:flex;flex-direction:column;overflow:hidden;background:var(--surface);}
+  .mt .hd{display:flex;gap:6px;align-items:center;padding:6px 8px;flex-wrap:wrap;font-size:13px;}
+  .mt .vw{position:relative;height:270px;overflow:hidden;background:#fff;}
+  #mmBody.one .mt{flex:1;} #mmBody.one .mt .vw{height:auto;flex:1;}
+  .mmhl{position:absolute;border:3px solid #16a34a;background:rgba(22,163,74,.14);box-shadow:0 0 0 9999px rgba(0,0,0,.42);pointer-events:none;}
+  #rdRet{position:fixed;top:10px;right:10px;z-index:350;display:none;box-shadow:0 4px 14px rgba(0,0,0,.35);}
+  #rdIgnP{display:none;position:absolute;top:52px;right:10px;z-index:5;max-width:min(420px,92vw);max-height:60vh;overflow:auto;background:var(--surface);border:1px solid var(--border-strong);border-radius:10px;padding:10px;box-shadow:0 8px 24px rgba(0,0,0,.35);}
+  #rdIgnP .chip{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--border-strong);border-radius:999px;padding:3px 6px 3px 10px;margin:3px;font-size:13px;} #rdIgnP .chip button{border:0;background:transparent;color:inherit;cursor:pointer;font-size:14px;}
   #rdSide .lbl{flex-wrap:wrap;}
   #rdSide #rdHi{width:fit-content;max-width:100%;min-height:0;padding:0;line-height:0;}
   #rdSide #rdHi.msg{padding:10px;line-height:1.3;}
@@ -283,20 +296,31 @@
     <div id="libList"></div>
   </div>
   <div id="rd" class="ovl">
-    <div class="tp"><button class="btn small" id="rdBack">◀ Back</button><b id="rdTitle"></b><span class="vstatus" id="rdInfo"></span><button class="btn small" id="rdAll" title="Merge EVERY word that is also in the editor, using its first matching card. Only this HTML file changes.">⧉ Merge all</button><button class="btn secondary small" id="rdExport" title="Download this HTML with your merged images">⬇ Export HTML</button></div>
+    <div class="tp"><button class="btn small" id="rdBack">◀ Back</button><b id="rdTitle"></b><span class="vstatus" id="rdInfo"></span><button class="btn secondary small" id="rdUn" title="Put back the original image of EVERY merged word in this HTML">↺ Unmerge all</button><button class="btn secondary small" id="rdIgnL" title="Texts you chose to ignore in all HTML files">🚫 Ignored</button><button class="btn small" id="rdAll" title="Merge EVERY word that is also in the editor, using its first matching card. Only this HTML file changes.">⧉ Merge all</button><button class="btn secondary small" id="rdExport" title="Download this HTML with your merged images">⬇ Export HTML</button></div>
+    <div id="rdIgnP"></div>
     <div class="bd"><div id="rdText"></div>
       <div id="rdSide">
         <div><div class="lbl">Image in the HTML <span id="rdTag"></span></div><div class="ib" id="rdHi">Tap a word on the left.</div></div>
-        <div class="edblk"><div class="lbl">Image in the editor <span id="rdWhere"></span></div>
+        <div class="edblk"><div id="rdBig"><span class="n">0</span><span class="t">matches found in the editor</span><button class="btn small" id="rdSee" title="See all of them in full screen (Esc to leave)">⛶ See all</button></div>
+          <div class="lbl">Image in the editor <span id="rdWhere"></span></div>
           <div class="lbl"><button class="btn secondary small" id="rdBf" title="The image before this one">⏮ Before</button><button class="btn secondary small" id="rdAf" title="The image after this one">After ⏭</button>
             <button class="btn secondary small" id="rdMp" title="Another card with the same text">‹</button><span id="rdMn"></span><button class="btn secondary small" id="rdMx" title="Another card with the same text">›</button>
-            <button class="btn secondary small" id="rdFit" title="Show the whole page">Page</button><button class="btn secondary small" id="rdFoc" title="Zoom to the card">Card</button></div>
+            <button class="btn secondary small" id="rdFit" title="Show the whole page">Page</button><button class="btn secondary small" id="rdFoc" title="Go to the card at your fixed zoom">Card</button>
+            Zoom <input type="number" id="rdZ" min="5" max="1000" step="5" title="Type a zoom % and press Enter: it becomes your FIXED zoom for every word you click">%<button class="btn secondary small" id="rdZfix" title="Make the zoom you see now the fixed zoom for every word you click">📌 Fix</button>
+            <button class="btn secondary small" id="rdEd" title="Open this page in the main editor to cut / edit it (Esc comes back here)">✎ Edit page</button></div>
           <div id="rdPv"><div id="rdPw"><img id="rdPi" alt=""><div id="rdHl"></div></div><div id="rdPmsg"></div></div>
           <div class="vstatus">Mouse wheel = zoom · Ctrl + wheel = scroll · drag = move · ← → = next / previous matching word</div></div>
-        <div class="ac"><button class="btn" id="rdMerge" title="Join the HTML image (left) and the editor card you are looking at (right, green border). Only this HTML file changes.">⧉ Merge</button><button class="btn secondary" id="rdRestore">↺ Restore original image</button></div>
+        <div class="ac"><button class="btn" id="rdMerge" title="Join the HTML image (left) and the editor card you are looking at (right, green border). Only this HTML file changes.">⧉ Merge</button><button class="btn secondary" id="rdRestore">↺ Restore original image</button><button class="btn secondary" id="rdIgn" title="Never match this text in ANY HTML file">🚫 Ignore this text</button></div>
       </div>
     </div>
   </div>
+  <div id="mm" class="ovl">
+    <div class="tp"><button class="btn small" id="mmClose">✕ Close (Esc)</button><b id="mmTitle"></b>
+      <button class="btn secondary small" id="mmPv">‹</button><span class="vstatus" id="mmN"></span><button class="btn secondary small" id="mmNx">›</button>
+      <button class="btn secondary small" id="mmMode">▶ One by one</button></div>
+    <div id="mmBody"></div>
+  </div>
+  <button class="btn" id="rdRet">◀ Back to the HTML (Esc)</button>
   <div id="pe">
     <div class="top">
       <button class="btn small" id="peDone">✕ Done</button>
@@ -2493,8 +2517,25 @@ $("libFile").addEventListener("change", function(){
   });
 });
 /* matching */
-function normT(t){ return String(t || "").toLowerCase().replace(/[-_\u2010-\u2015]+/g, " ").replace(/[^\p{L}\p{N}\s]/gu, "").replace(/\s+/g, " ").trim(); }
-function edMap(){ var m = {}; allCards().forEach(function(c){ if(!c.image) return; var k = normT(c.text); if(k) (m[k] = m[k] || []).push(c); }); return m; }
+/* matching: only the WORDS count. Capitals, - _ . , ; : ' spaces are ignored. A slash splits a text into separate alternatives (to/two matches "to" and also "two"). */
+var ignSet = {}; try{ JSON.parse(localStorage.getItem("strokes_ignore") || "[]").forEach(function(k){ ignSet[k] = 1; }); }catch(e){}
+function ignSave(){ try{ localStorage.setItem("strokes_ignore", JSON.stringify(Object.keys(ignSet))); }catch(e){} }
+var fixZ = 100; try{ fixZ = Math.max(5, Math.min(1000, parseFloat(localStorage.getItem("strokes_fixzoom")) || 100)); }catch(e){}
+function keysOf(t){
+  var out = [], seen = {};
+  String(t || "").toLowerCase().split("/").forEach(function(p){ var k = p.replace(/[^\p{L}\p{N}]+/gu, ""); if(k && !seen[k]){ seen[k] = 1; out.push(k); } });
+  return out;
+}
+function normT(t){ return keysOf(t).join("/"); }
+function edMap(){
+  var m = {}; allCards().forEach(function(c){ if(!c.image) return; keysOf(c.text).forEach(function(k){ (m[k] = m[k] || []).push(c); }); });
+  return m;
+}
+function matchesOf(w){
+  var out = [], map = (curH && curH.map) || edMap();
+  keysOf(w.text).forEach(function(k){ if(ignSet[k]) return; (map[k] || []).forEach(function(c){ if(out.indexOf(c) < 0) out.push(c); }); });
+  return out;
+}
 function rdOpen(id){
   toast("Opening…");
   Promise.all([lget("f:" + id), lget("e:" + id)]).then(function(r){
@@ -2509,7 +2550,7 @@ function rdDraw(){
   curH.map = edMap();
   ws.forEach(function(w, i){
     var sp = document.createElement("span"); sp.className = "w"; sp.setAttribute("data-i", i); sp.textContent = w.text || "…";
-    if(curH.map[normT(w.text)]){ sp.classList.add("m"); n++; }
+    if(matchesOf(w).length){ sp.classList.add("m"); n++; }
     if(curH.edits[w.id]) sp.classList.add("ed");
     if(i === curH.sel) sp.classList.add("sel");
     frag.appendChild(sp); frag.appendChild(document.createTextNode(" "));
@@ -2521,7 +2562,7 @@ $("rdText").addEventListener("click", function(e){
   curH.sel = parseInt(el.getAttribute("data-i"), 10); curH.ci = 0; curH.map = edMap();
   var o = $("rdText").querySelector(".w.sel"); if(o) o.classList.remove("sel"); el.classList.add("sel"); rdSide();
 });
-function rdMatches(){ var w = curH && curH.f.st.words[curH.sel]; return w ? (curH.map[normT(w.text)] || []) : []; }
+function rdMatches(){ var w = curH && curH.f.st.words[curH.sel]; return w ? matchesOf(w) : []; }
 var trimCache = {};
 function trimImg(url, key){                       /* cut away the white / empty margins around an image */
   if(trimCache[key]) return Promise.resolve(trimCache[key]);
@@ -2546,12 +2587,13 @@ function rdLocate(card){                           /* which page list holds this
 }
 function rdSide(){
   var w = curH.f.st.words[curH.sel], hi = $("rdHi"); hi.innerHTML = "";
-  if(!w){ hi.className = "ib msg"; hi.textContent = "Tap a word on the left."; $("rdMn").textContent = ""; $("rdTag").textContent = ""; curH.view = null; rdPaint(true); return; }
+  if(!w){ $("rdBig").style.display = "none"; hi.className = "ib msg"; hi.textContent = "Tap a word on the left."; $("rdMn").textContent = ""; $("rdTag").textContent = ""; curH.view = null; rdPaint(true); return; }
   hi.className = "ib"; var im = document.createElement("img"), selNow = curH.sel; hi.appendChild(im);
   im.onload = function(){ var k = Math.max(1, Math.min(4, 80 / (im.naturalHeight || 80))); im.style.height = Math.round(im.naturalHeight * k) + "px"; };
   if(curH.edits[w.id]) im.src = curH.edits[w.id]; else { im.src = w.image; trimImg(w.image, "w" + w.id).then(function(u){ if(curH && curH.sel === selNow) im.src = u; }); }
   $("rdTag").textContent = curH.edits[w.id] ? "(merged)" : "";
   var ms = rdMatches(); curH.ci = Math.max(0, Math.min(curH.ci, ms.length - 1));
+  if(ms.length > 1){ $("rdBig").style.display = "flex"; $("rdBig").querySelector(".n").textContent = ms.length; } else $("rdBig").style.display = "none";
   $("rdMn").textContent = ms.length > 1 ? (curH.ci + 1) + " / " + ms.length : "";
   $("rdMp").style.display = $("rdMx").style.display = ms.length > 1 ? "" : "none";
   curH.view = ms.length ? ms[curH.ci] : null; $("rdRestore").disabled = !curH.edits[w.id];
@@ -2569,22 +2611,23 @@ function rdPaint(focus){
   $("rdBf").disabled = imgs.indexOf(c) <= 0; $("rdAf").disabled = imgs.indexOf(c) >= imgs.length - 1;
   var onPage = loc.sr && c.rect && c.src === loc.sr.id, url = onPage ? loc.sr.url : c.image;
   pvRect = onPage ? c.rect : null;
-  var go = function(){ pvW = pi.naturalWidth; pvH = pi.naturalHeight; rdView("page"); };
+  var go = function(){ pvW = pi.naturalWidth; pvH = pi.naturalHeight; rdView(onPage ? "fixed" : "page"); };
   if(curH.pvUrl === url && pi.complete && pi.naturalWidth){ go(); } else { curH.pvUrl = url; pi.onload = go; pi.src = url; }
 }
 function rdView(mode){
   var pv = $("rdPv"), pi = $("rdPi"), hl = $("rdHl"), cw = pv.clientWidth - 8, ch = pv.clientHeight - 8;
   var fitK = Math.min(cw / pvW, ch / pvH);
   if(mode === "page") pvk = fitK;
-  else if(mode === "card" && pvRect) pvk = Math.max(fitK, Math.min(8, cw * 0.8 / Math.max(1, pvRect[2] - pvRect[0]), ch * 0.8 / Math.max(1, pvRect[3] - pvRect[1])));
+  else if((mode === "card" || mode === "fixed") && pvRect) pvk = fixZ / 100;
+  else if(mode === "fixed") pvk = fitK;
   rdApply();
-  if(mode === "card" && pvRect){
+  if((mode === "card" || mode === "fixed") && pvRect){
     var pw = $("rdPw"); pv.scrollLeft = pw.offsetLeft + (pvRect[0] + pvRect[2]) / 2 * pvk - pv.clientWidth / 2;
     pv.scrollTop = pw.offsetTop + (pvRect[1] + pvRect[3]) / 2 * pvk - pv.clientHeight / 2;
   } else { pv.scrollLeft = 0; pv.scrollTop = 0; }
 }
 function rdApply(){
-  var pi = $("rdPi"), hl = $("rdHl"); pi.style.width = Math.round(pvW * pvk) + "px"; pi.style.height = Math.round(pvH * pvk) + "px";
+  var pi = $("rdPi"), hl = $("rdHl"); $("rdZ").value = Math.round(pvk * 100); pi.style.width = Math.round(pvW * pvk) + "px"; pi.style.height = Math.round(pvH * pvk) + "px";
   if(pvRect){ hl.style.display = "block"; hl.style.left = pvRect[0] * pvk + "px"; hl.style.top = pvRect[1] * pvk + "px"; hl.style.width = (pvRect[2] - pvRect[0]) * pvk + "px"; hl.style.height = (pvRect[3] - pvRect[1]) * pvk + "px"; }
   else hl.style.display = "none";
 }
@@ -2597,7 +2640,9 @@ $("rdPv").addEventListener("wheel", function(e){
   var n = pi.getBoundingClientRect(); pv.scrollLeft += (n.left + fx * n.width) - e.clientX; pv.scrollTop += (n.top + fy * n.height) - e.clientY;
 }, { passive: false });
 $("rdFit").onclick = function(){ if(curH && curH.view) rdView("page"); };
-$("rdFoc").onclick = function(){ if(curH && curH.view) rdView("card"); };
+$("rdFoc").onclick = function(){ if(curH && curH.view) rdView("fixed"); };
+$("rdZ").addEventListener("change", function(){ var v = parseFloat(this.value); if(!(v >= 5)) { this.value = Math.round(pvk * 100); return; } fixZ = Math.min(1000, v); try{ localStorage.setItem("strokes_fixzoom", String(fixZ)); }catch(e){} if(curH && curH.view) rdView("fixed"); toast("Fixed zoom: " + fixZ + "%. Every word you click opens at this zoom."); });
+$("rdZfix").onclick = function(){ fixZ = Math.max(5, Math.min(1000, Math.round(pvk * 100))); try{ localStorage.setItem("strokes_fixzoom", String(fixZ)); }catch(e){} toast("Fixed zoom set to " + fixZ + "%. Every word you click opens at this zoom."); };
 function rdStep(d){                                 /* the image before / after this one (cards without an image are skipped) */
   var l = curH && curH.loc; if(!l) return; var j = l.i + d; while(j >= 0 && j < l.l.length && !l.l[j].image) j += d;
   if(j >= 0 && j < l.l.length){ curH.view = l.l[j]; rdPaint(true); }
@@ -2633,19 +2678,91 @@ $("rdMerge").onclick = function(){
   }, function(){ toast("Could not read the images."); });
 };
 $("rdAll").onclick = function(){
-  var ws = curH.f.st.words, map = edMap(), todo = ws.filter(function(w){ var m = map[normT(w.text)]; return m && m.length; });
+  curH.map = edMap(); var ws = curH.f.st.words, todo = ws.filter(function(w){ return matchesOf(w).length; });
   if(!todo.length){ toast("No word of this HTML is in the editor."); return; }
   if(!confirm("Merge " + todo.length + " word" + (todo.length > 1 ? "s" : "") + " with their editor images?\nOnly this HTML file changes. You can restore any word afterwards.")) return;
   var n = 0, id = curH.id;
   todo.reduce(function(ch, w){
     return ch.then(function(){
-      var card = map[normT(w.text)][0]; toast("Merging " + (n + 1) + " of " + todo.length + "…");
+      var card = matchesOf(w)[0]; toast("Merging " + (n + 1) + " of " + todo.length + "…");
       return mergeCanvas(w.image, "w" + w.id, card.image, "c" + card.id).then(function(u){ curH.edits[w.id] = u; n++; }, function(){});
     });
   }, Promise.resolve()).then(function(){
     return lput("e:" + id, curH.edits);
   }).then(function(){ rdDraw(); rdSide(); toast("Merged " + n + " word" + (n > 1 ? "s" : "") + " in this HTML. The editor is unchanged."); });
 };
+$("rdUn").onclick = function(){
+  var n = Object.keys(curH.edits).length; if(!n){ toast("Nothing is merged in this HTML."); return; }
+  if(!confirm("Put back the original image of all " + n + " merged word" + (n > 1 ? "s" : "") + "?")) return;
+  curH.edits = {}; lput("e:" + curH.id, curH.edits).then(function(){ rdDraw(); rdSide(); toast("All merges removed. The original images are back."); });
+};
+/* ignore a text in ALL html files */
+$("rdIgn").onclick = function(){
+  var w = curH.f.st.words[curH.sel]; if(!w) return; keysOf(w.text).forEach(function(k){ ignSet[k] = 1; }); ignSave();
+  rdDraw(); rdSide(); rdIgnDraw(); toast("“" + w.text + "” is ignored in all HTML files. See 🚫 Ignored to bring it back.");
+};
+function rdIgnDraw(){
+  var P = $("rdIgnP"), ks = Object.keys(ignSet); $("rdIgnL").textContent = "🚫 Ignored" + (ks.length ? " (" + ks.length + ")" : ""); P.innerHTML = "";
+  if(!ks.length){ P.textContent = "Nothing is ignored. Use “Ignore this text” on a word."; return; }
+  ks.sort().forEach(function(k){ var c = document.createElement("span"); c.className = "chip"; c.appendChild(document.createTextNode(k)); var x = document.createElement("button"); x.textContent = "✕"; x.title = "Stop ignoring"; x.onclick = function(){ delete ignSet[k]; ignSave(); rdIgnDraw(); if(curH){ rdDraw(); rdSide(); } }; c.appendChild(x); P.appendChild(c); });
+}
+$("rdIgnL").onclick = function(){ var P = $("rdIgnP"); rdIgnDraw(); P.style.display = P.style.display === "block" ? "none" : "block"; };
+rdIgnDraw();
+/* edit the page of a card in the main editor, Esc comes back */
+var editRet = null;
+function rdEditCard(card){
+  var loc = rdLocate(card); if(!loc.sr){ toast("This card has no page in the editor."); return; }
+  editRet = { id: card.id }; mmEl.classList.remove("on"); rdEl.classList.remove("on"); libEl.classList.remove("on");
+  showSource(loc.sr.id, function(){ applyZoom(fitZoom()); stage.scrollTo(padX, padY); });
+  selectCard(card.id); $("rdRet").style.display = "block";
+  toast("Editing this page. Press Esc to go back to the HTML.");
+}
+function rdReturn(){
+  var id = editRet && editRet.id; editRet = null; $("rdRet").style.display = "none"; if(!curH) return;
+  libEl.classList.add("on"); rdEl.classList.add("on"); curH.map = edMap(); rdDraw(); rdSide();
+  var card = allCards().filter(function(c){ return c.id === id; })[0], ms = rdMatches(), j = ms.indexOf(card);
+  if(j > -1){ curH.ci = j; rdSide(); }
+}
+$("rdRet").onclick = rdReturn; $("rdEd").onclick = function(){ if(curH && curH.view) rdEditCard(curH.view); };
+/* full screen: all matches at the fixed zoom (grid), or one by one with the arrow keys */
+var mmEl = $("mm"), mmList = [], mmI = 0, mmOne = false;
+function mmOpen(){ mmList = rdMatches(); if(!mmList.length) return; mmI = Math.max(0, mmList.indexOf(curH.view)); mmOne = false; mmEl.classList.add("on"); mmDraw(); }
+function mmClose(){ mmEl.classList.remove("on"); }
+function mmTile(card, n){
+  var d = document.createElement("div"), loc = rdLocate(card), imgs = loc.l.filter(function(k){ return k.image; });
+  d.className = "mt"; d.innerHTML = '<div class="hd"><b></b><span style="flex:1"></span><button class="btn small" data-a="u" title="Use this one for Merge">✔ Use for merge</button><button class="btn secondary small" data-a="e" title="Open this page in the main editor">✎ Edit page</button></div><div class="vw"></div>';
+  d.querySelector("b").textContent = (n + 1) + " / " + mmList.length + " · " + (loc.sr ? loc.sr.name : "no page") + " · image " + (imgs.indexOf(card) + 1);
+  d.onclick = function(e){
+    var a = e.target.getAttribute && e.target.getAttribute("data-a");
+    if(a === "u"){ var j = mmList.indexOf(card); mmClose(); curH.ci = Math.max(0, j); rdSide(); }
+    else if(a === "e") rdEditCard(card);
+  };
+  return d;
+}
+function mmFill(tile, card){
+  var vw = tile.querySelector(".vw"), loc = rdLocate(card), onPage = loc.sr && card.rect && card.src === loc.sr.id, url = onPage ? loc.sr.url : card.image;
+  var im = new Image(), hl = document.createElement("div"); im.style.cssText = "position:absolute;max-width:none;user-select:none"; hl.className = "mmhl"; hl.style.display = "none"; vw.appendChild(im); vw.appendChild(hl);
+  im.onload = function(){
+    var k = onPage ? fixZ / 100 : Math.min(vw.clientWidth / im.naturalWidth, vw.clientHeight / im.naturalHeight, fixZ / 100);
+    var cx = onPage ? (card.rect[0] + card.rect[2]) / 2 : im.naturalWidth / 2, cy = onPage ? (card.rect[1] + card.rect[3]) / 2 : im.naturalHeight / 2;
+    var L = vw.clientWidth / 2 - cx * k, T = vw.clientHeight / 2 - cy * k;
+    im.style.width = im.naturalWidth * k + "px"; im.style.height = im.naturalHeight * k + "px"; im.style.left = L + "px"; im.style.top = T + "px";
+    if(onPage){ hl.style.display = "block"; hl.style.left = L + card.rect[0] * k + "px"; hl.style.top = T + card.rect[1] * k + "px"; hl.style.width = (card.rect[2] - card.rect[0]) * k + "px"; hl.style.height = (card.rect[3] - card.rect[1]) * k + "px"; }
+  };
+  im.src = url;
+}
+function mmDraw(){
+  var body = $("mmBody"); body.className = mmOne ? "one" : ""; body.innerHTML = "";
+  $("mmTitle").innerHTML = '<span class="n">' + mmList.length + '</span>matches · zoom ' + fixZ + '%';
+  $("mmMode").textContent = mmOne ? "▦ Show all" : "▶ One by one";
+  $("mmPv").style.display = $("mmNx").style.display = $("mmN").style.display = mmOne ? "" : "none"; $("mmN").textContent = (mmI + 1) + " / " + mmList.length;
+  var tiles = (mmOne ? [mmList[mmI]] : mmList).map(function(c, i){ var t = mmTile(c, mmOne ? mmI : i); body.appendChild(t); return [t, c]; });
+  requestAnimationFrame(function(){ tiles.forEach(function(p){ mmFill(p[0], p[1]); }); });
+}
+function mmStep(d){ mmI = (mmI + d + mmList.length) % mmList.length; mmDraw(); }
+$("rdSee").onclick = mmOpen; $("mmClose").onclick = mmClose;
+$("mmMode").onclick = function(){ mmOne = !mmOne; mmDraw(); };
+$("mmPv").onclick = function(){ mmStep(-1); }; $("mmNx").onclick = function(){ mmStep(1); };
 $("rdRestore").onclick = function(){
   var w = curH.f.st.words[curH.sel]; if(!w || !curH.edits[w.id]) return;
   delete curH.edits[w.id]; lput("e:" + curH.id, curH.edits).then(function(){ rdDraw(); rdSide(); toast("Original image restored."); });
@@ -2669,6 +2786,13 @@ function rdNextMatch(d){
   for(var k = 1; k <= n; k++){ var j = ((i < 0 ? (d > 0 ? -1 : 0) : i) + d * k + n * 2) % n; if(els[j].classList.contains("m")){ els[j].click(); els[j].scrollIntoView({ block: "center", behavior: "smooth" }); return; } }
 }
 document.addEventListener("keydown", function(e){
+  if(editRet && e.key === "Escape"){ e.preventDefault(); rdReturn(); return; }
+  if(mmEl.classList.contains("on")){
+    if(e.key === "Escape"){ e.preventDefault(); mmClose(); return; }
+    if(mmOne && (e.key === "ArrowRight" || e.key === "ArrowDown")){ e.preventDefault(); mmStep(1); return; }
+    if(mmOne && (e.key === "ArrowLeft" || e.key === "ArrowUp")){ e.preventDefault(); mmStep(-1); return; }
+    return;
+  }
   if(rdEl.classList.contains("on") && !/INPUT|TEXTAREA|SELECT/.test((e.target && e.target.tagName) || "")){
     if(e.key === "ArrowRight" || e.key === "ArrowDown"){ e.preventDefault(); rdNextMatch(1); return; }
     if(e.key === "ArrowLeft" || e.key === "ArrowUp"){ e.preventDefault(); rdNextMatch(-1); return; }
