@@ -148,8 +148,9 @@
   #mmBody.one .mt{flex:1;} #mmBody.one .mt .vw{height:auto;flex:1;}
   .mmhl{position:absolute;border:3px solid #16a34a;background:rgba(22,163,74,.14);box-shadow:0 0 0 9999px rgba(0,0,0,.42);pointer-events:none;}
   #rdRet{position:fixed;top:10px;right:10px;z-index:350;display:none;box-shadow:0 4px 14px rgba(0,0,0,.35);}
-  #rdIgnP{display:none;position:absolute;top:52px;right:10px;z-index:5;max-width:min(420px,92vw);max-height:60vh;overflow:auto;background:var(--surface);border:1px solid var(--border-strong);border-radius:10px;padding:10px;box-shadow:0 8px 24px rgba(0,0,0,.35);}
-  #rdIgnP .chip{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--border-strong);border-radius:999px;padding:3px 6px 3px 10px;margin:3px;font-size:13px;} #rdIgnP .chip button{border:0;background:transparent;color:inherit;cursor:pointer;font-size:14px;}
+  #rdIgnP,#rdRulP{display:none;position:absolute;top:52px;right:10px;z-index:5;max-width:min(420px,92vw);max-height:60vh;overflow:auto;background:var(--surface);border:1px solid var(--border-strong);border-radius:10px;padding:10px;box-shadow:0 8px 24px rgba(0,0,0,.35);}
+  #rdRulP .chip img{height:26px;max-width:90px;background:#fff;border-radius:3px;}
+  #rdIgnP .chip,#rdRulP .chip{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--border-strong);border-radius:999px;padding:3px 6px 3px 10px;margin:3px;font-size:13px;} #rdIgnP .chip button,#rdRulP .chip button{border:0;background:transparent;color:inherit;cursor:pointer;font-size:14px;}
   #rdSide .lbl{flex-wrap:wrap;}
   #rdSide #rdHi{width:fit-content;max-width:100%;min-height:0;padding:0;line-height:0;}
   #rdSide #rdHi.msg{padding:10px;line-height:1.3;}
@@ -307,8 +308,8 @@
     <div id="libList"></div>
   </div>
   <div id="rd" class="ovl">
-    <div class="tp"><button class="btn small" id="rdBack">◀ Back</button><b id="rdTitle"></b><span class="vstatus" id="rdInfo"></span><button class="btn secondary small" id="rdUn" title="Put back the original image of EVERY merged word in this HTML">↺ Unmerge all</button><button class="btn secondary small" id="rdIgnL" title="Texts you chose to ignore in all HTML files">🚫 Ignored</button><button class="btn small" id="rdAll" title="Merge EVERY word that is also in the editor, using its first matching card. Only this HTML file changes.">⧉ Merge all</button><button class="btn secondary small" id="rdFs" title="Hide the browser bars and use the whole screen (press again to leave)">⛶ Full screen</button><button class="btn secondary small" id="rdShare" title="Share this HTML with the matching images, pages, merges and your ignore list">📤 Share this HTML</button><button class="btn secondary small" id="rdExport" title="Download this HTML with your merged images">⬇ Export HTML</button></div>
-    <div id="rdIgnP"></div>
+    <div class="tp"><button class="btn small" id="rdBack">◀ Back</button><b id="rdTitle"></b><span class="vstatus" id="rdInfo"></span><button class="btn secondary small" id="rdUn" title="Put back the original image of EVERY merged word in this HTML">↺ Unmerge all</button><button class="btn secondary small" id="rdRulL" title="Merge rules: a text merged once is merged the same way in every HTML file, now and later">🔗 Rules</button><button class="btn secondary small" id="rdIgnL" title="Texts you chose to ignore in all HTML files">🚫 Ignored</button><button class="btn small" id="rdAll" title="Merge EVERY word that is also in the editor, using its first matching card. Only this HTML file changes.">⧉ Merge all</button><button class="btn secondary small" id="rdFs" title="Hide the browser bars and use the whole screen (press again to leave)">⛶ Full screen</button><button class="btn secondary small" id="rdShare" title="Share this HTML with the matching images, pages, merges and your ignore list">📤 Share this HTML</button><button class="btn secondary small" id="rdExport" title="Download this HTML with your merged images">⬇ Export HTML</button></div>
+    <div id="rdIgnP"></div><div id="rdRulP"></div>
     <div class="bd"><div id="rdText"></div>
       <div id="rdSide">
         <div class="ac"><button class="btn" id="rdMerge" title="Join the HTML image (left) and the editor card you are looking at (right, green border). Only this HTML file changes.">⧉ Merge</button><button class="btn secondary" id="rdRestore">↺ Restore original image</button><button class="btn secondary" id="rdIgn" title="Never match this text in ANY HTML file">🚫 Ignore this text</button></div>
@@ -2506,7 +2507,7 @@ function libDraw(){
 function libDelete(it){
   if(!confirm("Delete “" + it.name + "” from the library?")) return;
   lget("idx").then(function(idx){ idx = (idx || []).filter(function(x){ return x.id !== it.id; }); return lput("idx", idx); })
-    .then(function(){ return Promise.all([ldel("f:" + it.id), ldel("e:" + it.id)]); }).then(libDraw);
+    .then(function(){ return Promise.all([ldel("f:" + it.id), ldel("e:" + it.id), ldel("n:" + it.id)]); }).then(libDraw);
 }
 $("mbPg0").addEventListener("click", function(){ stepPage(-1); });
 $("mbPg1").addEventListener("click", function(){ stepPage(1); });
@@ -2596,11 +2597,12 @@ function matchesOf(w, mp){
 }
 function rdOpen(id){
   toast("Opening…");
-  Promise.all([lget("f:" + id), lget("e:" + id)]).then(function(r){
+  Promise.all([lget("f:" + id), lget("e:" + id), lget("n:" + id)]).then(function(r){
     if(!r[0]){ toast("That file is missing from the library."); return; }
     var f = findState(r[0].html); if(!f){ toast("Could not read that HTML."); return; }
-    curH = { id: id, name: r[0].name, html: r[0].html, f: f, edits: r[1] || {}, sel: -1, ci: 0, map: edMap(), view: null, loc: null, pvUrl: null };
-    $("rdTitle").textContent = curH.name; rdEl.classList.add("on"); rdDraw(); rdSide();
+    curH = { id: id, name: r[0].name, html: r[0].html, f: f, edits: r[1] || {}, noauto: r[2] || {}, sel: -1, ci: 0, map: edMap(), view: null, loc: null, pvUrl: null };
+    $("rdTitle").textContent = curH.name; rdEl.classList.add("on"); rdDraw(); rdSide(); var H0 = curH;
+    rulesApplyTo(H0.f.st.words, H0.edits, H0.noauto).then(function(n){ if(!n) return; return saveH(H0).then(function(){ if(curH !== H0) return; var v = H0.view; rdDraw(); rdSide(); toast("Auto-merged " + n + " word" + (n > 1 ? "s" : "") + " with your merge rules (🔗 Rules)."); }); });
   }, function(){ toast("Could not open it."); });
 }
 function rdDraw(){
@@ -2720,6 +2722,39 @@ $("rdAf").onclick = function(){ rdStep(1); };
 })();
 $("rdMp").onclick = function(){ var n = rdMatches().length; curH.ci = (curH.ci - 1 + n) % n; rdSide(); };
 $("rdMx").onclick = function(){ var n = rdMatches().length; curH.ci = (curH.ci + 1) % n; rdSide(); };
+/* ===== merge rules: merge one text with an image once, and every similar text in every HTML file (now and later) is merged the same way ===== */
+var rulesCache = null;
+function rulesGet(){ return rulesCache ? Promise.resolve(rulesCache) : lget("rules").then(function(r){ return (rulesCache = r || {}); }); }
+function rulesSave(){ return lput("rules", rulesCache || {}); }
+function ruleKeyOf(w, R){ var ks = keysOf(w.text); for(var i = 0; i < ks.length; i++){ if(R[ks[i]] && !ignSet[ks[i]]) return ks[i]; } return null; }
+function ruleSet(w, card, defer){               /* remember: these keys are merged with this editor image */
+  var ck = keysOf(card.text), common = keysOf(w.text).filter(function(k){ return ck.indexOf(k) > -1; });
+  return rulesGet().then(function(R){
+    common.forEach(function(k){ R[k] = { image: card.image }; });
+    if(defer){ rulesDraw(); return common; }
+    return rulesSave().then(function(){ rulesDraw(); return common; });
+  });
+}
+function rulesApplyTo(words, edits, noauto, skipId){       /* merge every word that has a rule and is not merged / restored yet; resolves with how many */
+  return rulesGet().then(function(R){
+    var todo = words.filter(function(w){ return w.id !== skipId && !edits[w.id] && !noauto[w.id] && ruleKeyOf(w, R); }), n = 0;
+    return todo.reduce(function(ch, w){ return ch.then(function(){ return mergeCanvas(w.image, "", R[ruleKeyOf(w, R)].image, "").then(function(u){ edits[w.id] = u; n++; }, function(){}); }); }, Promise.resolve()).then(function(){ return n; });
+  });
+}
+function rulesDraw(){
+  rulesGet().then(function(R){
+    var ks = Object.keys(R), P = $("rdRulP"); $("rdRulL").textContent = "🔗 Rules" + (ks.length ? " (" + ks.length + ")" : ""); P.innerHTML = "";
+    if(!ks.length){ P.textContent = "No rules yet. Merge a word once and every similar text is merged the same way, in all HTML files, now and later."; return; }
+    ks.sort().forEach(function(k){
+      var c = document.createElement("span"); c.className = "chip"; var im = document.createElement("img"); im.src = R[k].image; c.appendChild(im); c.appendChild(document.createTextNode(k));
+      var x = document.createElement("button"); x.textContent = "✕"; x.title = "Delete this rule (merged images stay until you restore them)";
+      x.onclick = function(){ delete R[k]; rulesSave().then(rulesDraw); }; c.appendChild(x); P.appendChild(c);
+    });
+  });
+}
+$("rdRulL").onclick = function(){ var P = $("rdRulP"); $("rdIgnP").style.display = "none"; rulesDraw(); P.style.display = P.style.display === "block" ? "none" : "block"; };
+$("rdIgnL").addEventListener("click", function(){ $("rdRulP").style.display = "none"; });
+function saveH(H){ return Promise.all([lput("e:" + H.id, H.edits), lput("n:" + H.id, H.noauto)]); }
 function mergeCanvas(wUrl, wKey, cUrl, cKey){      /* HTML image left, editor image right (green frame). Nothing is trimmed or covered: the bigger one is only resized, proportionally, until both heights match */
   return Promise.all([loadImage(wUrl), loadImage(cUrl)]).then(function(ims){
     var a = ims[0], b = ims[1], H = Math.max(8, Math.min(a.naturalHeight, b.naturalHeight)), bw = Math.max(2, Math.round(H * 0.04));
@@ -2733,10 +2768,15 @@ function mergeCanvas(wUrl, wKey, cUrl, cKey){      /* HTML image left, editor im
   });
 }
 $("rdMerge").onclick = function(){
-  var w = curH.f.st.words[curH.sel], c = curH.view; if(!w || !c || !c.image) return;
-  mergeCanvas(w.image, "w" + w.id, c.image, "c" + c.id).then(function(u){
-    curH.edits[w.id] = u;
-    lput("e:" + curH.id, curH.edits).then(function(){ var v = curH.view; rdDraw(); rdSide(); curH.view = v; rdPaint(false); toast("Merged in this HTML only. The editor is unchanged."); });
+  var w = curH.f.st.words[curH.sel], c = curH.view; if(!w || !c || !c.image) return; var H = curH;
+  mergeCanvas(w.image, "", c.image, "").then(function(u){
+    H.edits[w.id] = u; delete H.noauto[w.id];
+    return ruleSet(w, c).then(function(){ return rulesApplyTo(H.f.st.words, H.edits, H.noauto, w.id); });
+  }).then(function(n){
+    return saveH(H).then(function(){
+      if(curH !== H) return; var v = H.view; rdDraw(); rdSide(); H.view = v; rdPaint(false);
+      toast("Merged." + (n ? " " + n + " similar word" + (n > 1 ? "s were" : " was") + " merged too." : "") + " This rule now works in every HTML file, also future ones (🔗 Rules).");
+    });
   }, function(){ toast("Could not read the images."); });
 };
 $("rdAll").onclick = function(){
@@ -2747,16 +2787,16 @@ $("rdAll").onclick = function(){
   todo.reduce(function(ch, w){
     return ch.then(function(){
       var card = matchesOf(w)[0]; toast("Merging " + (n + 1) + " of " + todo.length + "…");
-      return mergeCanvas(w.image, "w" + w.id, card.image, "c" + card.id).then(function(u){ curH.edits[w.id] = u; n++; }, function(){});
+      return mergeCanvas(w.image, "w" + w.id, card.image, "c" + card.id).then(function(u){ curH.edits[w.id] = u; delete curH.noauto[w.id]; n++; return ruleSet(w, card, true); }, function(){});
     });
   }, Promise.resolve()).then(function(){
-    return lput("e:" + id, curH.edits);
+    return Promise.all([rulesSave(), lput("e:" + id, curH.edits), lput("n:" + id, curH.noauto)]);
   }).then(function(){ rdDraw(); rdSide(); toast("Merged " + n + " word" + (n > 1 ? "s" : "") + " in this HTML. The editor is unchanged."); });
 };
 $("rdUn").onclick = function(){
   var n = Object.keys(curH.edits).length; if(!n){ toast("Nothing is merged in this HTML."); return; }
   if(!confirm("Put back the original image of all " + n + " merged word" + (n > 1 ? "s" : "") + "?")) return;
-  curH.edits = {}; lput("e:" + curH.id, curH.edits).then(function(){ rdDraw(); rdSide(); toast("All merges removed. The original images are back."); });
+  Object.keys(curH.edits).forEach(function(k){ curH.noauto[k] = 1; }); curH.edits = {}; saveH(curH).then(function(){ rdDraw(); rdSide(); toast("All merges removed from this HTML. The original images are back (the rules stay for other files)."); });
 };
 /* ignore a text in ALL html files */
 $("rdIgn").onclick = function(){
@@ -2769,7 +2809,7 @@ function rdIgnDraw(){
   ks.sort().forEach(function(k){ var c = document.createElement("span"); c.className = "chip"; c.appendChild(document.createTextNode(k)); var x = document.createElement("button"); x.textContent = "✕"; x.title = "Stop ignoring"; x.onclick = function(){ delete ignSet[k]; ignSave(); rdIgnDraw(); if(curH){ rdDraw(); rdSide(); } }; c.appendChild(x); P.appendChild(c); });
 }
 $("rdIgnL").onclick = function(){ var P = $("rdIgnP"); rdIgnDraw(); P.style.display = P.style.display === "block" ? "none" : "block"; };
-rdIgnDraw();
+rdIgnDraw(); rulesDraw();
 /* edit the page of a card in the main editor, Esc comes back */
 var editRet = null;
 function rdEditCard(card){
@@ -2842,7 +2882,7 @@ $("mmMode").onclick = function(){ mmOne = !mmOne; mmDraw(); };
 $("mmPv").onclick = function(){ mmStep(-1); }; $("mmNx").onclick = function(){ mmStep(1); };
 $("rdRestore").onclick = function(){
   var w = curH.f.st.words[curH.sel]; if(!w || !curH.edits[w.id]) return;
-  delete curH.edits[w.id]; lput("e:" + curH.id, curH.edits).then(function(){ rdDraw(); rdSide(); toast("Original image restored."); });
+  delete curH.edits[w.id]; curH.noauto[w.id] = 1; saveH(curH).then(function(){ rdDraw(); rdSide(); toast("Original image restored (this word will not be auto-merged again in this file)."); });
 };
 $("rdBack").onclick = function(){ rdEl.classList.remove("on"); curH = null; libDraw(); };
 function exportHtml(rec, f, edits){
@@ -2856,7 +2896,10 @@ function exportHtml(rec, f, edits){
 $("rdExport").onclick = function(){ if(curH) exportHtml({ name: curH.name, html: curH.html }, curH.f, curH.edits); };
 function rdExportId(id){
   toast("Preparing…");
-  Promise.all([lget("f:" + id), lget("e:" + id)]).then(function(r){ var f = r[0] && findState(r[0].html); if(!f){ toast("Could not read that HTML."); return; } exportHtml(r[0], f, r[1] || {}); });
+  Promise.all([lget("f:" + id), lget("e:" + id), lget("n:" + id)]).then(function(r){
+    var f = r[0] && findState(r[0].html); if(!f){ toast("Could not read that HTML."); return; } var edits = r[1] || {};
+    return rulesApplyTo(f.st.words, edits, r[2] || {}).then(function(n){ if(n) lput("e:" + id, edits); exportHtml(r[0], f, edits); });
+  });
 }
 function rdNextMatch(d){
   if(!curH) return; var els = $("rdText").querySelectorAll(".w"), i = curH.sel, n = els.length;
@@ -2983,7 +3026,7 @@ function snapRead(){
     return lget("idx").then(function(idx){
       idx = idx || []; var files = {}, edits = {};
       return idx.reduce(function(ch, it){ return ch.then(function(){ return Promise.all([lget("f:" + it.id), lget("e:" + it.id)]).then(function(r){ files[it.id] = r[0]; edits[it.id] = r[1] || {}; }); }); }, Promise.resolve())
-        .then(function(){ return { app: "strokes-share", v: 1, id: uid() + Date.now().toString(36), made: new Date().toISOString(), state: st, lib: { idx: idx, files: files, edits: edits }, ls: lsDump() }; });
+        .then(function(){ return Promise.all([rulesGet()].concat(idx.map(function(it){ return lget("n:" + it.id); }))); }).then(function(x){ var na = {}; idx.forEach(function(it, i){ na[it.id] = x[i + 1] || {}; }); return { app: "strokes-share", v: 1, id: uid() + Date.now().toString(36), made: new Date().toISOString(), state: st, lib: { idx: idx, files: files, edits: edits, noauto: na, rules: x[0] }, ls: lsDump() }; });
     });
   });
 }
@@ -3010,8 +3053,8 @@ function applySnapshot(snap, withLs){
     var tx = idbDb.transaction("kv", "readwrite"); tx.objectStore("kv").put(snap.state, "state"); tx.oncomplete = res; tx.onerror = tx.onabort = function(){ rej(tx.error); };
   }).then(ldbOpen).then(function(db){ return new Promise(function(res, rej){
     var tx = db.transaction("kv", "readwrite"), st = tx.objectStore("kv"), L = snap.lib || { idx: [], files: {}, edits: {} };
-    st.clear(); st.put(L.idx || [], "idx");
-    (L.idx || []).forEach(function(it){ if(L.files && L.files[it.id]) st.put(L.files[it.id], "f:" + it.id); st.put((L.edits && L.edits[it.id]) || {}, "e:" + it.id); });
+    st.clear(); st.put(L.idx || [], "idx"); st.put(L.rules || {}, "rules");
+    (L.idx || []).forEach(function(it){ if(L.files && L.files[it.id]) st.put(L.files[it.id], "f:" + it.id); st.put((L.edits && L.edits[it.id]) || {}, "e:" + it.id); st.put((L.noauto && L.noauto[it.id]) || {}, "n:" + it.id); });
     tx.oncomplete = res; tx.onerror = tx.onabort = function(){ rej(tx.error); };
   }); }).then(function(){ if(withLs) Object.keys(snap.ls || {}).forEach(function(k){ try{ localStorage.setItem(k, snap.ls[k]); }catch(e){} }); });
 }
@@ -3052,15 +3095,18 @@ var shCtx = null;
 function mbs(n){ return (n / 1048576).toFixed(1) + " MB"; }
 function shareHtmlOpen(id){
   toast("Preparing…");
-  Promise.all([lget("f:" + id), lget("e:" + id)]).then(function(r){
+  Promise.all([lget("f:" + id), lget("e:" + id), lget("n:" + id)]).then(function(r){
     var rec = r[0], f = rec && findState(rec.html); if(!f){ toast("Could not read that HTML."); return; }
+    r[1] = r[1] || {}; r[2] = r[2] || {};
+    return rulesApplyTo(f.st.words, r[1], r[2]).then(function(n){ if(n) lput("e:" + id, r[1]); return r; }).then(function(r){
     var map = edMap(), pages = {}, cards = 0, matched = 0, imgB = 0, sndB = 0;
     f.st.words.forEach(function(w){ imgB += (w.image || "").length; sndB += (w.audio || "").length; var ms = matchesOf(w, map); if(ms.length) matched++; ms.forEach(function(c){ var loc = rdLocate(c); if(loc.sr) pages[loc.sr.id] = 1; }); });
     var pb = 0; Object.keys(pages).forEach(function(pid){ pb += (srcById(pid).url || "").length; cards += listOf(pid).length; });
-    shCtx = { id: id, rec: rec, edits: r[1] || {}, f: f, map: map, pages: Object.keys(pages) };
+    shCtx = { id: id, rec: rec, edits: r[1] || {}, noauto: r[2] || {}, f: f, map: map, pages: Object.keys(pages) };
     $("shT").textContent = "📤 Share “" + rec.name + "”";
     $("shInfo").textContent = matched + " of " + f.st.words.length + " words match the editor, on " + shCtx.pages.length + " page" + (shCtx.pages.length === 1 ? "" : "s") + " (" + cards + " cards). Pages about " + mbs(pb) + ", word images " + mbs(imgB) + ", sounds " + mbs(sndB) + ", complete file " + mbs(rec.html.length) + ".";
     $("shd").classList.add("on");
+    });
   });
 }
 function jpegPage(url){
@@ -3079,7 +3125,8 @@ function buildHtmlShare(mode){
     pages.push({ id: pid, name: sr.name, url: u });
     lists[pid] = listOf(pid).filter(function(c){ return (c.text || "").trim() || c.image; }).map(function(c){ return { text: c.text || "", image: c.image || null, rect: c.rect || null }; });
   }); }); }, Promise.resolve()).then(function(){
-    return { app: "strokes-share", kind: "html", v: 1, id: uid() + Date.now().toString(36), made: new Date().toISOString(), file: { name: name, html: html }, edits: C.edits, words: st.words.length,
+    var R = rulesCache || {}, myRules = {}; st.words.forEach(function(w){ keysOf(w.text).forEach(function(k){ if(R[k]) myRules[k] = R[k]; }); });
+    return { app: "strokes-share", kind: "html", v: 1, id: uid() + Date.now().toString(36), made: new Date().toISOString(), file: { name: name, html: html }, edits: C.edits, noauto: C.noauto, rules: myRules, words: st.words.length,
       pages: pages, lists: lists, ignore: Object.keys(ignSet), fix: fixMode, wheel: !!wheelScroll };
   });
 }
@@ -3105,7 +3152,7 @@ function addHtmlShare(S){
     idx = idx || []; var ex = idx.filter(function(x){ return x.shareId === S.id; })[0];
     if(ex){ libOpen(); rdOpen(ex.id); toast("This shared copy is already on this device. Opened it."); return; }
     var lid = "h" + uid();
-    return lput("f:" + lid, { name: S.file.name, html: S.file.html }).then(function(){ return lput("e:" + lid, S.edits || {}); }).then(function(){
+    return lput("f:" + lid, { name: S.file.name, html: S.file.html }).then(function(){ return lput("e:" + lid, S.edits || {}); }).then(function(){ return lput("n:" + lid, S.noauto || {}); }).then(rulesGet).then(function(R){ Object.keys(S.rules || {}).forEach(function(k){ if(!R[k]) R[k] = S.rules[k]; }); return rulesSave(); }).then(function(){
       idx.push({ id: lid, name: S.file.name, words: S.words || 0, mb: Math.round(S.file.html.length / 104857.6) / 10, shareId: S.id }); return lput("idx", idx);
     }).then(function(){
       var wasPh = !!(srcById(state.srcId) && srcById(state.srcId).placeholder), map = {}, first = null;
