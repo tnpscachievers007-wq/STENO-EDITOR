@@ -2928,13 +2928,17 @@ function rdExportId(id){
     return rulesApplyTo(f.st.words, edits, r[2] || {}).then(function(n){ if(n) lput("e:" + id, edits); exportHtml(r[0], f, edits); });
   });
 }
-/* shortcuts in the reader: M = merge, N = ignore this text */
+/* shortcuts in the reader: M = merge, N = ignore this text, Space = next matching text */
 document.addEventListener("keydown", function(e){
   if(!rdEl.classList.contains("on") || mmEl.classList.contains("on") || editRet || !curH || e.ctrlKey || e.metaKey || e.altKey) return;
   if(/INPUT|TEXTAREA|SELECT/.test((e.target && e.target.tagName) || "")) return;
   var k = (e.key || "").toLowerCase();
   if(k === "m"){ e.preventDefault(); if(!curH.f.st.words[curH.sel]) toast("Pick a word first."); else if($("rdMerge").disabled) toast("Nothing to merge: this word has no image in the editor yet."); else $("rdMerge").click(); }
   else if(k === "n"){ e.preventDefault(); if(!curH.f.st.words[curH.sel]) toast("Pick a word first."); else $("rdIgn").click(); }
+  else if(e.code === "Space" || e.key === " "){                       /* Space = next matching text, Shift + Space = the one before */
+    var ae = document.activeElement; if(ae && /BUTTON|A/.test(ae.tagName)) ae.blur();       /* so Space cannot also press a button that was clicked before */
+    e.preventDefault(); rdNextMatch(e.shiftKey ? -1 : 1);
+  }
 });
 function rdNextMatch(d){
   if(!curH) return; var els = $("rdText").querySelectorAll(".w"), i = curH.sel, n = els.length;
