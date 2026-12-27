@@ -157,6 +157,7 @@
   #rdPv{cursor:grab;position:relative;height:56vh;min-height:260px;overflow:auto;background:#fff;border:4px solid #16a34a;border-radius:8px;display:flex;touch-action:pan-x pan-y;}
   #rdPw{position:relative;margin:auto;flex:0 0 auto;line-height:0;}
   #rdPi{display:block;user-select:none;-webkit-user-drag:none;max-width:none;}
+  #rdCut{position:absolute;border:2px dashed #2563eb;background:rgba(37,99,235,.18);pointer-events:none;display:none;z-index:4;}
   #rdHl{position:absolute;border:3px solid #16a34a;background:rgba(22,163,74,.14);box-shadow:0 0 0 9999px rgba(0,0,0,.42);pointer-events:none;display:none;}
   #rdPmsg{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:12px;color:#666;font-size:13px;background:#fff;}
   .mdl{position:fixed;inset:0;z-index:360;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.55);}
@@ -312,7 +313,7 @@
     <div id="rdIgnP"></div><div id="rdRulP"></div>
     <div class="bd"><div id="rdText"></div>
       <div id="rdSide">
-        <div class="ac"><button class="btn" id="rdMerge" title="Join the HTML image (left) and the editor card you are looking at (right, green border). Only this HTML file changes.">⧉ Merge</button><button class="btn secondary" id="rdRestore">↺ Restore original image</button><button class="btn secondary" id="rdIgn" title="Never match this text in ANY HTML file">🚫 Ignore this text</button></div>
+        <div class="ac"><button class="btn" id="rdMerge" title="Join the HTML image (left) and the editor card you are looking at (right, green border). Shortcut: M">⧉ Merge</button><button class="btn secondary" id="rdRestore">↺ Restore original image</button><button class="btn secondary" id="rdIgn" title="Never match this text in ANY HTML file. Shortcut: N">🚫 Ignore this text</button></div>
         <div><div class="lbl">Image in the HTML <span id="rdTag"></span></div><div class="ib" id="rdHi">Tap a word on the left.</div></div>
         <div class="edblk"><div id="rdBig"><span class="n">0</span><span class="t">matches found in the editor</span><button class="btn small" id="rdSee" title="See all of them in full screen (Esc to leave)">⛶ See all</button></div>
           <div class="lbl">Image in the editor <span id="rdWhere"></span></div>
@@ -322,7 +323,7 @@
             <select id="rdFm" title="Pick ONE: the card or the whole page, fitted so its left and right edges (horizontally) or top and bottom edges (vertically) touch the view. Used for every image."><option value="ch">Card · fit ↔ horizontally</option><option value="cv">Card · fit ↕ vertically</option><option value="ph">Page · fit ↔ horizontally</option><option value="pv">Page · fit ↕ vertically</option></select>
                         <button class="btn secondary small" id="rdWheel" title="ON: the wheel scrolls up / down and Ctrl + wheel zooms. OFF: the wheel zooms.">↕ Wheel scroll</button>
             <button class="btn secondary small" id="rdEd" title="Open this page in the main editor to cut / edit it (Esc comes back here)">✎ Edit page</button></div>
-          <div id="rdPv"><div id="rdPw"><img id="rdPi" alt=""><div id="rdHl"></div></div><div id="rdPmsg"></div></div>
+          <div id="rdPv"><div id="rdPw"><img id="rdPi" alt=""><div id="rdHl"></div><div id="rdCut"></div></div><div id="rdPmsg"></div></div>
           <div class="vstatus">Wheel zooms or scrolls (↕ button) · Ctrl + wheel does the other · drag = move · ← → = next word · Ctrl + ← → = next image of this word</div></div>
       </div>
     </div>
@@ -1873,6 +1874,7 @@ function isTyping(el){
 }
 function modalOpen(){ var m = $("mdl"); return !!(m && m.classList.contains("open")); }
 document.addEventListener("keydown", function(e){
+  if(document.querySelector(".ovl.on, .mdl.on")) return;                 /* a full-screen screen (HTML files, import words) is open */
   var tag = (e.target && e.target.tagName) || "";
   if(e.altKey && !e.ctrlKey && !e.metaKey && (e.key === "n" || e.key === "N")){ e.preventDefault(); nextLine(e.shiftKey ? -1 : 1); return; }
   if(isTyping(e.target)) return;
@@ -2668,12 +2670,12 @@ function rdPaint(focus){
   if(!c){ $("rdPw").style.display = "none"; msg.style.display = "flex"; msg.textContent = w ? "No card with “" + w.text + "” and an image in the editor." : "—"; $("rdWhere").textContent = ""; $("rdBf").disabled = $("rdAf").disabled = true; return; }
   var loc = rdLocate(c); curH.loc = loc; msg.style.display = "none"; $("rdPw").style.display = "";
   var noImg = !c.image, imgs = loc.l.filter(function(k){ return k.image; }), ix = imgs.indexOf(c);
-  $("rdWhere").textContent = noImg ? "· no image cut for this word yet · showing its page" + (loc.sr ? " · " + loc.sr.name : "") : "· image " + (ix + 1) + " of " + imgs.length + (loc.sr ? " · " + loc.sr.name : "");
+  $("rdWhere").textContent = noImg ? "· no image yet: DRAG on the page to cut its image · right-drag to move" + (loc.sr ? " · " + loc.sr.name : "") : "· image " + (ix + 1) + " of " + imgs.length + (loc.sr ? " · " + loc.sr.name : "");
   var hasPrev = false, hasNext = false; loc.l.forEach(function(k, j){ if(k.image && j < loc.i) hasPrev = true; if(k.image && j > loc.i) hasNext = true; });
   $("rdBf").disabled = !hasPrev; $("rdAf").disabled = !hasNext; $("rdMerge").disabled = noImg;
   var onPage = loc.sr && c.rect && c.src === loc.sr.id, url = (onPage || (noImg && loc.sr)) ? loc.sr.url : c.image;
   if(!url){ $("rdPw").style.display = "none"; msg.style.display = "flex"; msg.textContent = "This card has no image and is not on a page."; return; }
-  pvRect = onPage ? c.rect : null;
+  pvRect = onPage ? c.rect : null; $("rdPv").style.cursor = (noImg && loc.sr) ? "crosshair" : "";
   var go = function(){ pvW = pi.naturalWidth; pvH = pi.naturalHeight; rdView(onPage ? "fixed" : "page"); };
   if(curH.pvUrl === url && pi.complete && pi.naturalWidth){ go(); } else { curH.pvUrl = url; pi.onload = go; pi.src = url; }
 }
@@ -2714,12 +2716,37 @@ function rdStep(d){                                 /* the image before / after 
 }
 $("rdBf").onclick = function(){ rdStep(-1); };
 $("rdAf").onclick = function(){ rdStep(1); };
-(function(){                                          /* drag with the mouse to move the page around */
-  var pv = $("rdPv"), pan = null;
-  pv.addEventListener("pointerdown", function(e){ if(e.pointerType === "touch" || e.button !== 0) return; e.preventDefault(); pan = [e.clientX, e.clientY, pv.scrollLeft, pv.scrollTop]; pv.setPointerCapture(e.pointerId); pv.style.cursor = "grabbing"; });
-  pv.addEventListener("pointermove", function(e){ if(pan){ pv.scrollLeft = pan[2] - (e.clientX - pan[0]); pv.scrollTop = pan[3] - (e.clientY - pan[1]); } });
-  ["pointerup", "pointercancel"].forEach(function(ev){ pv.addEventListener(ev, function(){ pan = null; pv.style.cursor = ""; }); });
+(function(){                                          /* left drag: move the page, or CUT the image of a text that has none. Right / middle drag always moves the page */
+  var pv = $("rdPv"), pan = null, cut = null, box = $("rdCut");
+  function cutMode(){ return !!(curH && curH.view && !curH.view.image && curH.loc && curH.loc.sr); }
+  function pt(e){ var pi = $("rdPi"), r = pi.getBoundingClientRect(), k = pi.naturalWidth / r.width; return [Math.max(0, Math.min(pi.naturalWidth, (e.clientX - r.left) * k)), Math.max(0, Math.min(pi.naturalHeight, (e.clientY - r.top) * k))]; }
+  pv.addEventListener("contextmenu", function(e){ e.preventDefault(); });
+  pv.addEventListener("pointerdown", function(e){
+    if(e.pointerType === "touch") return;
+    if(e.button === 0 && cutMode()){ e.preventDefault(); pv.setPointerCapture(e.pointerId); cut = { a: pt(e), b: null }; box.style.display = "none"; return; }
+    if(e.button > 2) return; e.preventDefault(); pan = [e.clientX, e.clientY, pv.scrollLeft, pv.scrollTop]; pv.setPointerCapture(e.pointerId); pv.style.cursor = "grabbing";
+  });
+  pv.addEventListener("pointermove", function(e){
+    if(pan){ pv.scrollLeft = pan[2] - (e.clientX - pan[0]); pv.scrollTop = pan[3] - (e.clientY - pan[1]); return; }
+    if(cut){ cut.b = pt(e); var k = $("rdPi").clientWidth / $("rdPi").naturalWidth, x0 = Math.min(cut.a[0], cut.b[0]), y0 = Math.min(cut.a[1], cut.b[1]), x1 = Math.max(cut.a[0], cut.b[0]), y1 = Math.max(cut.a[1], cut.b[1]);
+      box.style.display = "block"; box.style.left = x0 * k + "px"; box.style.top = y0 * k + "px"; box.style.width = (x1 - x0) * k + "px"; box.style.height = (y1 - y0) * k + "px"; }
+  });
+  function done(e, ok){
+    if(pan){ pan = null; pv.style.cursor = cutMode() ? "crosshair" : ""; return; }
+    if(!cut) return; var c = cut; cut = null; box.style.display = "none";
+    if(ok && c.b && Math.abs(c.b[0] - c.a[0]) >= 8 && Math.abs(c.b[1] - c.a[1]) >= 8) rdCutAssign(Math.min(c.a[0], c.b[0]), Math.min(c.a[1], c.b[1]), Math.max(c.a[0], c.b[0]), Math.max(c.a[1], c.b[1]));
+  }
+  pv.addEventListener("pointerup", function(e){ done(e, true); }); pv.addEventListener("pointercancel", function(e){ done(e, false); });
 })();
+function rdCutAssign(x0, y0, x1, y1){                 /* the dragged part of the page becomes this text's image, in the editor too */
+  var card = curH && curH.view, loc = curH && curH.loc; if(!card || !loc || !loc.sr) return;
+  x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1); var w = x1 - x0, h = y1 - y0, pi = $("rdPi");
+  var cv = document.createElement("canvas"); cv.width = w; cv.height = h; var x = cv.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, w, h); x.drawImage(pi, x0, y0, w, h, 0, 0, w, h);
+  card.image = cv.toDataURL("image/png"); card.rect = [x0, y0, x1, y1]; card.src = loc.sr.id;
+  save(); renderList(); drawBoxes(); updateStatus();
+  curH.map = edMap(); rdDraw(); curH.ci = Math.max(0, rdMatches().indexOf(card)); rdSide();
+  toast("Done: that part of the page is now the image of this text, in the editor too. Tap Merge.");
+}
 $("rdMp").onclick = function(){ var n = rdMatches().length; curH.ci = (curH.ci - 1 + n) % n; rdSide(); };
 $("rdMx").onclick = function(){ var n = rdMatches().length; curH.ci = (curH.ci + 1) % n; rdSide(); };
 /* ===== merge rules: merge one text with an image once, and every similar text in every HTML file (now and later) is merged the same way ===== */
@@ -2901,6 +2928,14 @@ function rdExportId(id){
     return rulesApplyTo(f.st.words, edits, r[2] || {}).then(function(n){ if(n) lput("e:" + id, edits); exportHtml(r[0], f, edits); });
   });
 }
+/* shortcuts in the reader: M = merge, N = ignore this text */
+document.addEventListener("keydown", function(e){
+  if(!rdEl.classList.contains("on") || mmEl.classList.contains("on") || editRet || !curH || e.ctrlKey || e.metaKey || e.altKey) return;
+  if(/INPUT|TEXTAREA|SELECT/.test((e.target && e.target.tagName) || "")) return;
+  var k = (e.key || "").toLowerCase();
+  if(k === "m"){ e.preventDefault(); if(!curH.f.st.words[curH.sel]) toast("Pick a word first."); else if($("rdMerge").disabled) toast("Nothing to merge: this word has no image in the editor yet."); else $("rdMerge").click(); }
+  else if(k === "n"){ e.preventDefault(); if(!curH.f.st.words[curH.sel]) toast("Pick a word first."); else $("rdIgn").click(); }
+});
 function rdNextMatch(d){
   if(!curH) return; var els = $("rdText").querySelectorAll(".w"), i = curH.sel, n = els.length;
   for(var k = 1; k <= n; k++){ var j = ((i < 0 ? (d > 0 ? -1 : 0) : i) + d * k + n * 2) % n; if(els[j].classList.contains("m") || els[j].classList.contains("m2")){ els[j].click(); els[j].scrollIntoView({ block: "center", behavior: "smooth" }); return; } }
